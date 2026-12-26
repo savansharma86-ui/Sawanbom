@@ -1,5 +1,0 @@
-https://raw.githubusercontent.com/Ch4120N/Charon-SMS-Bomber/main/apis.json
-https://raw.githubusercontent.com/hackerxphantom/X_BOMB/main/apidata.json
-https://raw.githubusercontent.com/alexbieber/RevengeBomber2.0/main/apidata.json
-https://raw.githubusercontent.com/TheBitGlitch/salvo-endpoints/main/endpoints.json
-https://raw.githubusercontent.com/TheSpeedX/TBomb/master/apidata.json
