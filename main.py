@@ -106,7 +106,7 @@ def save_cfg():
 
 
 REMOTE_TTL = 12 * 3600       # refresh public lists every 12h
-MAX_ENDPOINTS_PER_KIND = 2500
+MAX_ENDPOINTS_PER_KIND = 8000
 
 UA = ("Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
@@ -145,6 +145,33 @@ def E(name: str) -> str:
     if eid and eid != "0":
         return f'<tg-emoji emoji-id="{eid}">{em}</tg-emoji>'
     return em
+
+
+EMOJI_FILE = BASE / "emoji.json"
+
+
+def load_emoji():
+    if EMOJI_FILE.exists():
+        try:
+            data = json.loads(EMOJI_FILE.read_text(encoding="utf-8", errors="ignore"))
+        except Exception:
+            data = {}
+        if isinstance(data, dict):
+            for k, v in data.items():
+                if k in PE and str(v).strip():
+                    PE[k] = (PE[k][0], str(v).strip())
+
+
+def save_emoji():
+    try:
+        out = {k: v[1] for k, v in PE.items() if v[1] and v[1] != "0"}
+        EMOJI_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1),
+                              encoding="utf-8")
+    except Exception as ex:
+        print("[emoji save]", ex)
+
+
+load_emoji()
 
 
 # ─────────────────────────────  TEXTS  ──────────────────────────────
@@ -321,6 +348,58 @@ T = {
     "texts_saved": "{e:ok} <b>{key}</b> ᴜᴘᴅᴀᴛᴇᴅ",
     "texts_reset": "{e:ok} <b>{key}</b> → ᴅᴇꜰᴀᴜʟᴛ",
     "btn_txtdefault": "↺ Dᴇꜰᴀᴜʟᴛ",
+    "join_gate": (
+        "{e:lock} <b>ᴊᴏɪɴ ᴋᴀʀᴏ</b>\n\n"
+        "<b>{n}</b> channel join karo, phir {e:ok} <b>Vᴇʀɪғʏ</b> dabao:\n\n"
+        "{lines}\n\n"
+        "<i>join karke verify dabao</i>"
+    ),
+    "btn_verify": "✅ Vᴇʀɪғʏ",
+    "btn_channels": "📢 Cʜᴀɴɴᴇʟs",
+    "btn_emoji": "🎨 Eᴍᴏᴊɪ",
+    "btn_ch_add": "➕ Aᴅᴅ ᴄʜᴀɴɴᴇʟ",
+    "btn_em_bulk": "🔁 Bᴜʟᴋ ᴇᴍᴏᴊɪ",
+    "ch_menu": (
+        "{e:admin} <b>ꜰᴏʀᴄᴇ ᴊᴏɪɴ</b>\n\n"
+        "sᴛᴀᴛᴜs: <b>{status}</b> · {n}/{max} channels\n\n"
+        "{lines}\n\n"
+        "<i>➕ Aᴅᴅ dabao → @username / link / channel post forward</i>"
+    ),
+    "ch_prompt": (
+        "{e:admin} <b>ᴄʜᴀɴɴᴇʟ ᴀᴅᴅ</b>\n\n"
+        "bhejo:\n"
+        "· <code>@channel_username</code>\n"
+        "· <code>https://t.me/channel</code>\n"
+        "· ya channel ka koi post <b>forward</b> karo\n\n"
+        "<i>bot ko channel me admin add karo (check ke liye)\ncancel: /cancel</i>"
+    ),
+    "ch_added": "{e:ok} <b>{name}</b> ᴀᴅᴅᴇᴅ · {n}/{max}",
+    "ch_bad": (
+        "❌ ɢᴀʟᴀᴛ ʟɪɴᴋ\n"
+        "<i>@username / t.me link / channel post forward bhejo "
+        "(invite link se check nahi hota)</i>"
+    ),
+    "ch_full": "{e:warn} <b>{max} sʟᴏᴛ ꜰᴜʟʟ</b>\n<i>pehle koi ek delete karo</i>",
+    "em_menu": (
+        "{e:star} <b>ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ</b>\n\n"
+        "sᴇᴛ: <b>{n_prem}</b>/{total}\n\n"
+        "<i>pick one → premium emoji bhejo</i>"
+    ),
+    "em_prompt": (
+        "{e:star} <b>{key}</b> {em}\n\n"
+        "<i>ab premium emoji bhejo (ya custom emoji sticker)\ncancel: /cancel</i>"
+    ),
+    "em_saved": "{e:ok} <b>{key}</b> → ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ sᴇᴛ",
+    "em_no_emoji": (
+        "❌ ᴋᴏɪ ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ ɴᴀʜɪ ᴍɪʟᴀ\n"
+        "<i>premium emoji (ya custom emoji sticker) bhejo</i>"
+    ),
+    "em_bulk_prompt": (
+        "{e:star} <b>ʙᴜʟᴋ ᴇᴍᴏᴊɪ</b>\n\n"
+        "<i>ek message me premium emojis is order me bhejo:</i>\n"
+        "<code>{keys}</code>"
+    ),
+    "em_bulk_saved": "{e:ok} <b>{n}</b> ᴇᴍᴏᴊɪ sᴇᴛ",
 }
 
 # ───────────────────────  EDITABLE TEXTS (admin)  ───────────────────
@@ -356,6 +435,46 @@ load_texts()
 TEXT_KEYS = list(T.keys())
 
 load_cfg()
+
+
+# ─────────────────────────  FORCE JOIN CONFIG  ──────────────────────
+
+CH_FILE = BASE / "channels.json"
+CH_MAX = 5
+CH = {"on": True, "list": []}
+
+
+def load_channels():
+    global CH
+    out = {"on": True, "list": []}
+    if CH_FILE.exists():
+        try:
+            data = json.loads(CH_FILE.read_text(encoding="utf-8", errors="ignore"))
+        except Exception:
+            data = {}
+        if isinstance(data, dict):
+            out["on"] = bool(data.get("on", True))
+            lst = data.get("list")
+            if isinstance(lst, list):
+                for it in lst:
+                    if isinstance(it, dict) and it.get("chat") and len(out["list"]) < CH_MAX:
+                        out["list"].append({
+                            "chat": str(it.get("chat")),
+                            "name": str(it.get("name") or ""),
+                            "link": str(it.get("link") or ""),
+                        })
+    CH = out
+
+
+def save_channels():
+    try:
+        CH_FILE.write_text(json.dumps(CH, ensure_ascii=False, indent=1),
+                           encoding="utf-8")
+    except Exception as ex:
+        print("[ch save]", ex)
+
+
+load_channels()
 
 PLACEHOLDER_RE = re.compile(r"\{[a-z_0-9]+\}")
 
@@ -1054,7 +1173,7 @@ def panel_text(job: Job) -> str:
 
 
 def kb_job(job: Job):
-    return InlineKeyboardMarkup(inline_keyboard=[[
+    return kbm([[
         InlineKeyboardButton(text=T["btn_stop"], callback_data=f"stop:{job.jid}")
     ]])
 
@@ -1147,6 +1266,278 @@ def finish_job(job: Job):
 
 # ──────────────────────────────  KEYBOARDS  ─────────────────────────
 
+# ───────────────────  BUTTON EMOJI + KB BUILDER  ────────────────────
+
+_IKM = InlineKeyboardMarkup
+
+
+def _restyle_btn(b):
+    try:
+        t = str(b.text or "")
+        for _k, (em, eid) in PE.items():
+            if eid and eid != "0" and em and t.startswith(em):
+                kw = {"text": t[len(em):].strip() or " ",
+                      "icon_custom_emoji_id": eid}
+                if b.callback_data:
+                    kw["callback_data"] = b.callback_data
+                if b.url:
+                    kw["url"] = b.url
+                return InlineKeyboardButton(**kw)
+    except Exception:
+        pass
+    return b
+
+
+def kbm(rows):
+    try:
+        rows = [[_restyle_btn(b) for b in row] for row in rows]
+    except Exception:
+        pass
+    return _IKM(**{"inline_keyboard": rows})
+
+
+def IB(text, cb=None, url=None):
+    kw = {"text": str(text or " ")}
+    if cb is not None:
+        kw["callback_data"] = cb
+    if url is not None:
+        kw["url"] = url
+    return _restyle_btn(InlineKeyboardButton(**kw))
+
+
+# ───────────────────────  FORCE JOIN GATE  ──────────────────────────
+
+JOIN_CACHE = {}
+CH_WAIT = {}
+EMOJI_WAIT = {}
+PE_KEYS = list(PE.keys())
+
+
+def join_enabled() -> bool:
+    return bool(CH.get("on")) and bool(CH.get("list"))
+
+
+def ch_link(ch: dict) -> str:
+    lk = str(ch.get("link") or "").strip()
+    if lk:
+        return lk if lk.startswith("http") else "https://t.me/" + lk.lstrip("@")
+    c = str(ch.get("chat") or "").strip()
+    if c.startswith("-"):
+        return "https://t.me/c/" + c.lstrip("-").replace("100", "", 1)
+    return "https://t.me/" + c.lstrip("@")
+
+
+def ch_label(ch: dict) -> str:
+    return str(ch.get("name") or ch.get("chat") or "channel").strip()
+
+
+async def check_join(uid: int, force: bool = False):
+    """(all_joined, missing_channels)"""
+    if not join_enabled() or uid in ADMINS or BOT is None:
+        return True, []
+    now = time.time()
+    c = JOIN_CACHE.get(uid)
+    if not force and c and c[1] and now - c[0] < 60:
+        return True, []
+    missing = []
+    for ch in CH.get("list") or []:
+        chat = ch.get("chat")
+        if not chat:
+            continue
+        ok = True
+        try:
+            mem = await BOT.get_chat_member(chat, uid)
+            st = str(getattr(mem, "status", "") or "").lower()
+            ok = (st in ("creator", "administrator", "member", "owner")
+                  or bool(getattr(mem, "is_member", False)))
+        except Exception as ex:
+            low = str(ex).lower()
+            if "user not found" in low or "member not found" in low:
+                ok = False
+            else:
+                ok = True          # chat config problem → user ko block na karo
+                print("[join check]", chat, ex)
+        if not ok:
+            missing.append(ch)
+    JOIN_CACHE[uid] = (now, not missing)
+    return (not missing), missing
+
+
+def gate_text(missing=None):
+    ms = {str(x.get("chat")) for x in (missing or [])}
+    lines = []
+    for i, ch in enumerate(CH.get("list") or [], 1):
+        mark = ""
+        if missing is not None:
+            mark = "❌ " if str(ch.get("chat")) in ms else "✅ "
+        lines.append(f"{mark}{i}. <b>{html.escape(ch_label(ch))}</b>")
+    return R(T["join_gate"], n=len(CH.get("list") or []), lines="\n".join(lines))
+
+
+def kb_gate(missing=None):
+    rows = []
+    for ch in CH.get("list") or []:
+        rows.append([IB(f"📢 {ch_label(ch)}", url=ch_link(ch))])
+    rows.append([IB(T["btn_verify"], cb="vrf")])
+    return kbm(rows)
+
+
+async def need_join(m: Message) -> bool:
+    uid = m.from_user.id
+    ok, missing = await check_join(uid)
+    if ok:
+        return False
+    await m.answer(gate_text(missing), reply_markup=kb_gate(missing),
+                   parse_mode="HTML", disable_web_page_preview=True)
+    return True
+
+
+def parse_chat_text(t: str):
+    t = (t or "").strip()
+    if not t:
+        return None
+    low = t.lower()
+    if "+" in low or "joinchat" in low:
+        return None
+    mm = re.search(r"t\.me/([A-Za-z][A-Za-z0-9_]{3,})", t)
+    if mm:
+        un = mm.group(1)
+        return {"chat": "@" + un, "name": "", "link": f"https://t.me/{un}"}
+    if re.fullmatch(r"@?[A-Za-z][A-Za-z0-9_]{3,}", t):
+        un = t.lstrip("@")
+        return {"chat": "@" + un, "name": "", "link": f"https://t.me/{un}"}
+    if re.fullmatch(r"-?\d{5,}", t):
+        return {"chat": t, "name": "", "link": ""}
+    return None
+
+
+def parse_chat_input(m: Message):
+    fc = getattr(m, "forward_from_chat", None)
+    if fc is not None and str(getattr(fc, "type", "")) == "channel":
+        un = getattr(fc, "username", None)
+        return {"chat": ("@" + un) if un else str(fc.id),
+                "name": getattr(fc, "title", None) or "",
+                "link": (f"https://t.me/{un}" if un else "")}
+    return parse_chat_text(m.text or "")
+
+
+def grab_emoji_ids(m: Message):
+    ids = []
+    for e in (getattr(m, "entities", None) or []):
+        cid = getattr(e, "custom_emoji_id", None)
+        if cid:
+            ids.append(str(cid))
+    if not ids:
+        st = getattr(m, "sticker", None)
+        cid = getattr(st, "custom_emoji_id", None) if st is not None else None
+        if cid:
+            ids.append(str(cid))
+    return ids
+
+
+def ch_admin_text():
+    lst = CH.get("list") or []
+    lines = []
+    for i, ch in enumerate(lst, 1):
+        lines.append(f"{i}. <b>{html.escape(ch_label(ch))}</b>\n   "
+                     f"{html.escape(ch_link(ch))} · <code>{html.escape(str(ch.get('chat')))}</code>")
+    if not lines:
+        lines.append("<i>koi channel nahi</i>")
+    return R(T["ch_menu"], n=len(lst), max=CH_MAX,
+             status="🟢 on" if CH.get("on") else "🔴 off",
+             lines="\n".join(lines))
+
+
+def kb_ch_admin():
+    rows = []
+    for i, ch in enumerate(CH.get("list") or []):
+        rows.append([IB(f"🗑 {ch_label(ch)}", cb=f"adm:ch:del:{i}")])
+    if len(CH.get("list") or []) < CH_MAX:
+        rows.append([IB(T["btn_ch_add"], cb="adm:ch:add")])
+    rows.append([IB("🟢 ᴏɴ", cb="adm:ch:on"), IB("🔴 ᴏꜰꜰ", cb="adm:ch:off")])
+    rows.append([IB(T["btn_adm_back"], cb="adm")])
+    return kbm(rows)
+
+
+def em_admin_text():
+    n_prem = sum(1 for k in PE if PE[k][1] and PE[k][1] != "0")
+    return R(T["em_menu"], n_prem=n_prem, total=len(PE))
+
+
+def kb_em_admin():
+    rows = []
+    for i in range(0, len(PE_KEYS), 2):
+        row = []
+        for k in PE_KEYS[i:i + 2]:
+            _em, eid = PE[k]
+            mark = "🟢" if (eid and eid != "0") else "⚪"
+            row.append(IB(f"{mark} {k}", cb=f"adm:em:p:{k}"))
+        rows.append(row)
+    rows.append([IB(T["btn_em_bulk"], cb="adm:em:bulk")])
+    rows.append([IB(T["btn_adm_back"], cb="adm")])
+    return kbm(rows)
+
+
+async def ch_add_from_msg(m: Message):
+    uid = m.from_user.id
+    parsed = parse_chat_input(m)
+    if not parsed:
+        await m.answer(R(T["ch_bad"]), parse_mode="HTML")
+        return
+    chat = parsed["chat"]
+    name = parsed.get("name") or chat
+    link = parsed.get("link") or ""
+    try:
+        c = await BOT.get_chat(chat)
+        name = getattr(c, "title", None) or name
+        un = getattr(c, "username", None)
+        if un:
+            chat = "@" + un
+            link = f"https://t.me/{un}"
+        elif not link and getattr(c, "invite_link", None):
+            link = str(c.invite_link)
+    except Exception as ex:
+        print("[ch add]", ex)
+    lst = CH.setdefault("list", [])
+    if len(lst) >= CH_MAX:
+        CH_WAIT.pop(uid, None)
+        await m.answer(R(T["ch_full"], max=CH_MAX), parse_mode="HTML")
+        return
+    lst.append({"chat": chat, "name": name, "link": link or ch_link({"chat": chat})})
+    CH["on"] = True
+    save_channels()
+    JOIN_CACHE.clear()
+    CH_WAIT.pop(uid, None)
+    await m.answer(R(T["ch_added"], name=html.escape(name), n=len(lst), max=CH_MAX),
+                   parse_mode="HTML")
+    await m.answer(ch_admin_text(), reply_markup=kb_ch_admin(), parse_mode="HTML")
+
+
+async def em_set_from_msg(m: Message):
+    uid = m.from_user.id
+    key = EMOJI_WAIT.get(uid)
+    if not key:
+        return
+    ids = grab_emoji_ids(m)
+    if not ids:
+        await m.answer(R(T["em_no_emoji"]), parse_mode="HTML")
+        return
+    if key == "bulk":
+        for k, cid in zip(PE_KEYS, ids):
+            PE[k] = (PE[k][0], str(cid))
+        save_emoji()
+        EMOJI_WAIT.pop(uid, None)
+        await m.answer(R(T["em_bulk_saved"], n=min(len(PE_KEYS), len(ids))),
+                       parse_mode="HTML")
+    else:
+        if key in PE:
+            PE[key] = (PE[key][0], str(ids[0]))
+            save_emoji()
+        EMOJI_WAIT.pop(uid, None)
+        await m.answer(R(T["em_saved"], key=key), parse_mode="HTML")
+    await m.answer(em_admin_text(), reply_markup=kb_em_admin(), parse_mode="HTML")
+
+
 def kb_main(uid):
     rows = [
         [InlineKeyboardButton(text=T["btn_sms"], callback_data="m:sms"),
@@ -1159,11 +1550,11 @@ def kb_main(uid):
     ]
     if uid in ADMINS:
         rows.append([InlineKeyboardButton(text=T["btn_admin"], callback_data="adm")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    return kbm(rows)
 
 
 def kb_back():
-    return InlineKeyboardMarkup(inline_keyboard=[
+    return kbm([
         [InlineKeyboardButton(text=T["back"], callback_data="menu")]
     ])
 
@@ -1171,7 +1562,7 @@ def kb_back():
 def kb_target(uid):
     d = DRAFT.get(uid, {})
     sp = d.get("speed", CFG.get("default_speed", "NORMAL"))
-    return InlineKeyboardMarkup(inline_keyboard=[
+    return kbm([
         [InlineKeyboardButton(text=T["btn_start"], callback_data="go")],
         [InlineKeyboardButton(text=f"{T['btn_speed']} · {sp}", callback_data="spmenu")],
         [InlineKeyboardButton(text=T["back"], callback_data="menu")],
@@ -1183,11 +1574,11 @@ def kb_speed():
     for name, rate in SPEEDS:
         rows.append([InlineKeyboardButton(text=f"{name} · {rate}/s", callback_data=f"sp:{name}")])
     rows.append([InlineKeyboardButton(text=T["back"], callback_data="draft")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    return kbm(rows)
 
 
 def kb_admin():
-    return InlineKeyboardMarkup(inline_keyboard=[
+    return kbm([
         [InlineKeyboardButton(text=T["btn_on"], callback_data="adm:on"),
          InlineKeyboardButton(text=T["btn_off"], callback_data="adm:off")],
         [InlineKeyboardButton(text=T["btn_ulimit"], callback_data="adm:edit:limit_user"),
@@ -1198,6 +1589,8 @@ def kb_admin():
          InlineKeyboardButton(text=T["btn_dspeed"], callback_data="adm:dspeed")],
         [InlineKeyboardButton(text=T["btn_texts"], callback_data="adm:txts"),
          InlineKeyboardButton(text=T["btn_reload"], callback_data="adm:reload")],
+        [InlineKeyboardButton(text=T["btn_channels"], callback_data="adm:ch"),
+         InlineKeyboardButton(text=T["btn_emoji"], callback_data="adm:em")],
         [InlineKeyboardButton(text=T["back"], callback_data="menu")],
     ])
 
@@ -1208,7 +1601,7 @@ def kb_admin_speeds():
         rows.append([InlineKeyboardButton(text=f"{name} · {rate}/s",
                                           callback_data=f"adm:sp:{name}")])
     rows.append([InlineKeyboardButton(text=T["btn_adm_back"], callback_data="adm")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    return kbm(rows)
 
 
 def kb_admin_dspeed():
@@ -1218,11 +1611,11 @@ def kb_admin_dspeed():
         rows.append([InlineKeyboardButton(text=f"{mark}{name} · {rate}/s",
                                           callback_data=f"adm:dsp:{name}")])
     rows.append([InlineKeyboardButton(text=T["btn_adm_back"], callback_data="adm")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    return kbm(rows)
 
 
 def kb_adm_prompt():
-    return InlineKeyboardMarkup(inline_keyboard=[
+    return kbm([
         [InlineKeyboardButton(text=T["btn_cancel"], callback_data="adm:cancel")]
     ])
 
@@ -1247,11 +1640,11 @@ def kb_texts(page=0):
         nav.append(InlineKeyboardButton(text="▶️", callback_data=f"adm:txts:{page + 1}"))
     rows.append(nav)
     rows.append([InlineKeyboardButton(text=T["btn_adm_back"], callback_data="adm")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+    return kbm(rows)
 
 
 def kb_adm_txt(key):
-    return InlineKeyboardMarkup(inline_keyboard=[
+    return kbm([
         [InlineKeyboardButton(text=T["btn_txtdefault"], callback_data=f"adm:txr:{key}"),
          InlineKeyboardButton(text=T["btn_cancel"], callback_data="adm:cancel")],
     ])
@@ -1326,12 +1719,21 @@ async def h_start(m: Message):
     PENDING.pop(uid, None)
     DRAFT.pop(uid, None)
     ADMIN_EDIT.pop(uid, None)
+    CH_WAIT.pop(uid, None)
+    EMOJI_WAIT.pop(uid, None)
+    ok, missing = await check_join(uid, force=True)
+    if not ok:
+        await m.answer(gate_text(missing), reply_markup=kb_gate(missing),
+                       parse_mode="HTML", disable_web_page_preview=True)
+        return
     await m.answer(start_text(), reply_markup=kb_main(uid), parse_mode="HTML",
                    disable_web_page_preview=True)
 
 
 @dp.message(Command("help"))
 async def h_help(m: Message):
+    if await need_join(m):
+        return
     await m.answer(R(T["help_msg"]), parse_mode="HTML")
 
 
@@ -1342,6 +1744,8 @@ async def h_id(m: Message):
 
 @dp.message(Command("plan"))
 async def h_plan(m: Message):
+    if await need_join(m):
+        return
     await m.answer(plan_text(m.from_user.id), parse_mode="HTML")
 
 
@@ -1379,6 +1783,8 @@ async def h_stop(m: Message):
 
 @dp.message(Command("diag"))
 async def h_diag(m: Message):
+    if await need_join(m):
+        return
     parts = (m.text or "").split()
     phone = parts[1] if len(parts) > 1 else "9876543210"
     ph = phone_ctx(phone)
@@ -1497,6 +1903,25 @@ async def h_cb(cb: CallbackQuery):
 
     async def show(text, kb=None):
         await edit_msg(msg.chat.id, msg.message_id, text, kb)
+
+    if not data.startswith("adm:ch"):
+        CH_WAIT.pop(uid, None)
+    if not data.startswith("adm:em"):
+        EMOJI_WAIT.pop(uid, None)
+
+    if data == "vrf":
+        ok, missing = await check_join(uid, force=True)
+        if ok:
+            await show(start_text(), kb_main(uid))
+        else:
+            await show(gate_text(missing), kb_gate(missing))
+        return
+
+    if uid not in ADMINS:
+        ok, _ms = await check_join(uid)
+        if not ok:
+            await show(gate_text(None), kb_gate())
+            return
 
     if not (data.startswith("adm:edit:") or data.startswith("adm:sp:")
             or data.startswith("adm:txt:") or data.startswith("adm:txr:")):
@@ -1655,6 +2080,54 @@ async def h_cb(cb: CallbackQuery):
         await show(admin_text(uid), kb_admin())
         return
 
+    if data == "adm:ch" and uid in ADMINS:
+        await show(ch_admin_text(), kb_ch_admin())
+        return
+
+    if data == "adm:ch:add" and uid in ADMINS:
+        if len(CH.get("list") or []) >= CH_MAX:
+            await show(R(T["ch_full"], max=CH_MAX), kb_ch_admin())
+            return
+        CH_WAIT[uid] = 1
+        await show(R(T["ch_prompt"]), kb_adm_prompt())
+        return
+
+    if data.startswith("adm:ch:del:") and uid in ADMINS:
+        try:
+            i = int(data.split(":")[3])
+        except Exception:
+            return
+        lst = CH.get("list") or []
+        if 0 <= i < len(lst):
+            lst.pop(i)
+            save_channels()
+            JOIN_CACHE.clear()
+            await show(ch_admin_text(), kb_ch_admin())
+        return
+
+    if data in ("adm:ch:on", "adm:ch:off") and uid in ADMINS:
+        CH["on"] = data.endswith(":on")
+        save_channels()
+        JOIN_CACHE.clear()
+        await show(ch_admin_text(), kb_ch_admin())
+        return
+
+    if data == "adm:em" and uid in ADMINS:
+        await show(em_admin_text(), kb_em_admin())
+        return
+
+    if data.startswith("adm:em:p:") and uid in ADMINS:
+        key = data.split(":")[3]
+        if key in PE:
+            EMOJI_WAIT[uid] = key
+            await show(R(T["em_prompt"], key=key, em=PE[key][0]), kb_adm_prompt())
+        return
+
+    if data == "adm:em:bulk" and uid in ADMINS:
+        EMOJI_WAIT[uid] = "bulk"
+        await show(R(T["em_bulk_prompt"], keys=", ".join(PE_KEYS)), kb_adm_prompt())
+        return
+
     if data == "adm:reload" and uid in ADMINS:
         await show("<i>reloading…</i>", None)
         await load_all()
@@ -1697,6 +2170,24 @@ async def do_start(cb: CallbackQuery, msg):
 @dp.message(F.text)
 async def h_text(m: Message):
     uid = m.from_user.id
+    txt = (m.text or "").strip()
+
+    if uid in ADMINS and (uid in CH_WAIT or uid in EMOJI_WAIT):
+        if txt.startswith("/"):
+            CH_WAIT.pop(uid, None)
+            EMOJI_WAIT.pop(uid, None)
+            await m.answer("<i>cancel</i>", parse_mode="HTML")
+            return
+        if uid in CH_WAIT:
+            await ch_add_from_msg(m)
+            return
+        if uid in EMOJI_WAIT:
+            await em_set_from_msg(m)
+            return
+
+    if await need_join(m):
+        return
+
     if uid in ADMIN_EDIT:
         if uid in ADMINS:
             await admin_apply_input(m, ADMIN_EDIT[uid])
@@ -1719,6 +2210,24 @@ async def h_text(m: Message):
     PENDING.pop(uid, None)
     await m.answer(draft_text(uid), reply_markup=kb_target(uid), parse_mode="HTML",
                    disable_web_page_preview=True)
+
+
+@dp.message(F.sticker)
+async def h_sticker(m: Message):
+    uid = m.from_user.id
+    if uid in ADMINS and uid in EMOJI_WAIT:
+        await em_set_from_msg(m)
+
+
+@dp.message()
+async def h_other(m: Message):
+    uid = m.from_user.id
+    if uid in ADMINS and uid in CH_WAIT:
+        await ch_add_from_msg(m)
+        return
+    if uid in ADMINS and uid in EMOJI_WAIT:
+        await em_set_from_msg(m)
+        return
 
 
 # ──────────────────────────────  BOOT  ──────────────────────────────
