@@ -158,13 +158,23 @@ def load_emoji():
             data = {}
         if isinstance(data, dict):
             for k, v in data.items():
-                if k in PE and str(v).strip():
-                    PE[k] = (PE[k][0], str(v).strip())
+                if k not in PE:
+                    continue
+                em, eid = PE[k][0], "0"
+                if isinstance(v, (list, tuple)) and len(v) >= 2:
+                    em = str(v[0] or em)
+                    eid = str(v[1] or "0").strip()
+                elif isinstance(v, dict):
+                    em = str(v.get("em") or em)
+                    eid = str(v.get("id") or "0").strip()
+                elif str(v).strip():
+                    eid = str(v).strip()          # purana format: {key: "id"}
+                PE[k] = (em, eid or "0")
 
 
 def save_emoji():
     try:
-        out = {k: v[1] for k, v in PE.items() if v[1] and v[1] != "0"}
+        out = {k: [v[0], v[1]] for k, v in PE.items()}
         EMOJI_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1),
                               encoding="utf-8")
     except Exception as ex:
@@ -359,6 +369,13 @@ T = {
     "btn_emoji": "🎨 Eᴍᴏᴊɪ",
     "btn_ch_add": "➕ Aᴅᴅ ᴄʜᴀɴɴᴇʟ",
     "btn_em_bulk": "🔁 Bᴜʟᴋ ᴇᴍᴏᴊɪ",
+    "btn_em_pack": "🔗 ᴘᴀᴄᴋ ʟɪɴᴋ",
+    "em_pack_prompt": (
+        "{e:star} <b>ᴘᴀᴄᴋ ɪᴍᴘᴏʀᴛ</b>\n\n"
+        "<i>t.me/addemoji/... links bhejo (ek ya zyada)\n"
+        "bot khud emoji match karke set kar dega\n"
+        "cancel: /cancel</i>"
+    ),
     "ch_menu": (
         "{e:admin} <b>ꜰᴏʀᴄᴇ ᴊᴏɪɴ</b>\n\n"
         "sᴛᴀᴛᴜs: <b>{status}</b> · {n}/{max} channels\n\n"
@@ -387,12 +404,28 @@ T = {
     ),
     "em_prompt": (
         "{e:star} <b>{key}</b> {em}\n\n"
-        "<i>ab premium emoji bhejo (ya custom emoji sticker)\ncancel: /cancel</i>"
+        "<i>ab premium emoji bhejo (ya custom emoji sticker)\n"
+        "ya pack link t.me/addemoji/... ya emoji id\n"
+        "cancel: /cancel</i>"
     ),
     "em_saved": "{e:ok} <b>{key}</b> → ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ sᴇᴛ",
+    "em_saved_plain": (
+        "{e:ok} <b>{key}</b> → {em} sᴀᴠᴇ\n"
+        "<i>premium id nahi mila — normal emoji lag gaya</i>"
+    ),
     "em_no_emoji": (
-        "❌ ᴋᴏɪ ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ ɴᴀʜɪ ᴍɪʟᴀ\n"
-        "<i>premium emoji (ya custom emoji sticker) bhejo</i>"
+        "❌ ᴋᴏɪ ᴇᴍᴏᴊɪ ɴᴀʜɪ ᴍɪʟᴀ\n"
+        "<i>emoji bhejo / pack link / emoji id\n"
+        "check: /emtest</i>"
+    ),
+    "em_pack_list": (
+        "{e:star} <b>ᴘᴀᴄᴋ ᴍᴇ {n} ᴇᴍᴏᴊɪ</b>\n\n"
+        "{lines}\n\n"
+        "<i>jo chahiye uska id copy karke bhejo</i>"
+    ),
+    "em_pack_bad": (
+        "❌ ᴘᴀᴄᴋ ɴᴀʜɪ ᴍɪʟᴀ\n"
+        "<i>link check karo ya seedha emoji bhejo</i>"
     ),
     "em_bulk_prompt": (
         "{e:star} <b>ʙᴜʟᴋ ᴇᴍᴏᴊɪ</b>\n\n"
@@ -1421,18 +1454,123 @@ def parse_chat_input(m: Message):
     return parse_chat_text(m.text or "")
 
 
+EMOJI_CHARS_RE = re.compile(
+    r"(?:[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF"
+    r"\u2190-\u21FF\u2300-\u23FF\u25A0-\u25FF]"
+    r"(?:\uFE0F|\u200D|[\U0001F3FB-\U0001F3FF])*)+"
+)
+
+PACK_RE = re.compile(r"(?:t\.me|telegram\.me)/(?:addemoji|addstickers)/([A-Za-z0-9_]+)")
+
+
 def grab_emoji_ids(m: Message):
     ids = []
-    for e in (getattr(m, "entities", None) or []):
-        cid = getattr(e, "custom_emoji_id", None)
+    for src in ("entities", "caption_entities"):
+        for e in (getattr(m, src, None) or []):
+            cid = getattr(e, "custom_emoji_id", None)
+            if cid:
+                ids.append(str(cid))
+    st = getattr(m, "sticker", None)
+    if st is not None:
+        cid = getattr(st, "custom_emoji_id", None)
         if cid:
             ids.append(str(cid))
-    if not ids:
-        st = getattr(m, "sticker", None)
-        cid = getattr(st, "custom_emoji_id", None) if st is not None else None
+    seen, out = set(), []
+    for i in ids:
+        if i not in seen:
+            seen.add(i)
+            out.append(i)
+    return out
+
+
+def emoji_from_text(txt: str) -> str:
+    """user ne jo normal emoji bheje unhe nikaalo (fallback ke liye)"""
+    txt = (txt or "").strip()
+    if not txt:
+        return ""
+    hit = EMOJI_CHARS_RE.findall(txt)
+    if hit:
+        return "".join(hit)[:16]
+    if len(txt) <= 8 and not re.search(r"[A-Za-z0-9\u0900-\u097F]", txt):
+        return txt
+    return ""
+
+
+async def resolve_pack_ids(txt: str):
+    """t.me/addemoji/<pack> link se saare custom_emoji ids"""
+    m = PACK_RE.search(txt or "")
+    if not m:
+        return []
+    try:
+        s = await BOT.get_sticker_set(m.group(1))
+    except Exception as ex:
+        print("[pack]", ex)
+        return []
+    out = []
+    for it in (getattr(s, "stickers", None) or []):
+        cid = getattr(it, "custom_emoji_id", None)
         if cid:
-            ids.append(str(cid))
-    return ids
+            out.append((str(cid), getattr(it, "emoji", None) or ""))
+    return out
+
+
+def _norm_em(s: str) -> str:
+    return (s or "").replace("\ufe0f", "")
+
+
+def pack_match_assign(pack):
+    """[(cid, emoji)] → PE keys jinka default emoji match kare"""
+    by_em = {}
+    for k, (em, _eid) in PE.items():
+        by_em.setdefault(_norm_em(em), []).append(k)
+    done = {}
+    for cid, em in pack:
+        for k in by_em.get(_norm_em(em), []):
+            if k not in done:
+                done[k] = cid
+        if len(done) >= len(PE):
+            break
+    return done
+
+
+async def em_import_packs(m: Message):
+    """admin ne addemoji link bheje → sab packs import + auto match"""
+    uid = m.from_user.id
+    names = PACK_RE.findall(m.text or "")
+    if not names:
+        return
+    set_n, lines, spare, batch = 0, [], [], set()
+    for name in names[:12]:
+        try:
+            s = await BOT.get_sticker_set(name)
+        except Exception as ex:
+            print("[pack]", ex)
+            lines.append(f"❌ {html.escape(name)} — nahi mila")
+            continue
+        pack = []
+        for it in (getattr(s, "stickers", None) or []):
+            cid = str(getattr(it, "custom_emoji_id", "") or "")
+            if cid:
+                pack.append((cid, getattr(it, "emoji", None) or ""))
+        matched = {k: c for k, c in pack_match_assign(pack).items() if k not in batch}
+        batch |= set(matched.keys())
+        used = set(matched.values())
+        for k, cid in matched.items():
+            PE[k] = (PE[k][0], str(cid))
+        set_n += len(matched)
+        lines.append(f"✅ {html.escape(name)} — {len(pack)} emoji · {len(matched)} set")
+        for cid, e in pack:
+            if cid not in used:
+                spare.append((e, cid))
+    if set_n:
+        save_emoji()
+    out = "\n".join(lines) or "<i>kuch nahi</i>"
+    out += f"\n\n<b>{set_n}</b> ᴇᴍᴏᴊɪ sᴇᴛ"
+    if spare:
+        out += "\n\n<i>baaki (manual id):</i>\n" + "\n".join(
+            f"{html.escape(e) or '•'} <code>{c}</code>" for e, c in spare[:20])
+    EMOJI_WAIT.pop(uid, None)
+    await m.answer(out, parse_mode="HTML")
 
 
 def ch_admin_text():
@@ -1474,6 +1612,7 @@ def kb_em_admin():
             row.append(IB(f"{mark} {k}", cb=f"adm:em:p:{k}"))
         rows.append(row)
     rows.append([IB(T["btn_em_bulk"], cb="adm:em:bulk")])
+    rows.append([IB(T["btn_em_pack"], cb="adm:em:pack")])
     rows.append([IB(T["btn_adm_back"], cb="adm")])
     return kbm(rows)
 
@@ -1518,10 +1657,71 @@ async def em_set_from_msg(m: Message):
     key = EMOJI_WAIT.get(uid)
     if not key:
         return
+    txt = (getattr(m, "text", None) or getattr(m, "caption", None) or "").strip()
     ids = grab_emoji_ids(m)
+
+    # 1) pack link → us pack ke custom emoji ids
+    if not ids and PACK_RE.search(txt):
+        pack = await resolve_pack_ids(txt)
+        if not pack:
+            await m.answer(R(T["em_pack_bad"]), parse_mode="HTML")
+            return
+        if key == "bulk":
+            ids = [cid for cid, _ in pack]
+        elif len(pack) == 1:
+            ids = [pack[0][0]]
+        else:
+            _em = PE.get(key, ("", "0"))[0]
+            same = [cid for cid, e in pack if e and _norm_em(e) == _norm_em(_em)]
+            if same:
+                ids = [same[0]]
+            else:
+                lines = "\n".join(
+                    f"{i}. {html.escape(e) or '•'} <code>{cid}</code>"
+                    for i, (cid, e) in enumerate(pack[:40], 1))
+                await m.answer(R(T["em_pack_list"], n=len(pack), lines=lines),
+                               parse_mode="HTML")
+                return
+        if not ids:
+            lines = "\n".join(
+                f"{i}. {html.escape(e) or '•'} <code>{cid}</code>"
+                for i, (cid, e) in enumerate(pack[:40], 1))
+            await m.answer(R(T["em_pack_list"], n=len(pack), lines=lines),
+                           parse_mode="HTML")
+            return
+
+    # 2) user ne seedha custom_emoji_id bheja
+    if not ids and re.fullmatch(r"\d{10,25}", txt):
+        ids = [txt]
+
+    # 3) custom_emoji id nahi mila → jo normal emoji bheja hai wahi save karo
     if not ids:
-        await m.answer(R(T["em_no_emoji"]), parse_mode="HTML")
+        plain = emoji_from_text(txt)
+        st = getattr(m, "sticker", None)
+        if not plain and st is not None:
+            plain = getattr(st, "emoji", None) or ""
+        if not plain:
+            await m.answer(R(T["em_no_emoji"]), parse_mode="HTML")
+            return
+        if key == "bulk":
+            chars = EMOJI_CHARS_RE.findall(plain) or list(plain)
+            for k, ch in zip(PE_KEYS, chars):
+                PE[k] = (ch, "0")
+            save_emoji()
+            EMOJI_WAIT.pop(uid, None)
+            await m.answer(R(T["em_bulk_saved"], n=min(len(PE_KEYS), len(chars))),
+                           parse_mode="HTML")
+        else:
+            if key in PE:
+                PE[key] = (plain, "0")
+                save_emoji()
+            EMOJI_WAIT.pop(uid, None)
+            await m.answer(R(T["em_saved_plain"], key=key, em=plain),
+                           parse_mode="HTML")
+        await m.answer(em_admin_text(), reply_markup=kb_em_admin(), parse_mode="HTML")
         return
+
+    # 4) custom emoji id mil gaya → premium set
     if key == "bulk":
         for k, cid in zip(PE_KEYS, ids):
             PE[k] = (PE[k][0], str(cid))
@@ -1740,6 +1940,24 @@ async def h_help(m: Message):
 @dp.message(Command("id"))
 async def h_id(m: Message):
     await m.answer(R(T["id_msg"], uid=m.from_user.id), parse_mode="HTML")
+
+
+@dp.message(Command("emtest"))
+async def h_emtest(m: Message):
+    ents = (getattr(m, "entities", None) or []) + (getattr(m, "caption_entities", None) or [])
+    ids = grab_emoji_ids(m)
+    lines = [f"text: <code>{html.escape(m.text or m.caption or '')}</code>"]
+    for e in ents:
+        cid = getattr(e, "custom_emoji_id", None)
+        lines.append(f"· {getattr(e, 'type', '')}" + (f" → <code>{cid}</code>" if cid else ""))
+    st = getattr(m, "sticker", None)
+    if st is not None:
+        lines.append(f"· sticker → <code>{html.escape(str(getattr(st, 'custom_emoji_id', None) or '-'))}</code>")
+    if ids:
+        lines.append(f"{E('ok')} <b>custom emoji mila:</b> <code>{html.escape(ids[0])}</code>")
+    else:
+        lines.append("❌ <b>custom_emoji entity nahi aayi</b>\n<i>ye normal emoji hai</i>")
+    await m.answer("\n".join(lines), parse_mode="HTML")
 
 
 @dp.message(Command("plan"))
@@ -2128,6 +2346,11 @@ async def h_cb(cb: CallbackQuery):
         await show(R(T["em_bulk_prompt"], keys=", ".join(PE_KEYS)), kb_adm_prompt())
         return
 
+    if data == "adm:em:pack" and uid in ADMINS:
+        EMOJI_WAIT[uid] = "pack"
+        await show(R(T["em_pack_prompt"]), kb_adm_prompt())
+        return
+
     if data == "adm:reload" and uid in ADMINS:
         await show("<i>reloading…</i>", None)
         await load_all()
@@ -2171,6 +2394,13 @@ async def do_start(cb: CallbackQuery, msg):
 async def h_text(m: Message):
     uid = m.from_user.id
     txt = (m.text or "").strip()
+
+    if uid in ADMINS and uid not in CH_WAIT and PACK_RE.search(txt):
+        if uid in EMOJI_WAIT and EMOJI_WAIT.get(uid) not in ("bulk", "pack"):
+            await em_set_from_msg(m)
+        else:
+            await em_import_packs(m)
+        return
 
     if uid in ADMINS and (uid in CH_WAIT or uid in EMOJI_WAIT):
         if txt.startswith("/"):
