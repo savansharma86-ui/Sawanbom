@@ -17,6 +17,7 @@ import random
 import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 try:
@@ -26,7 +27,13 @@ except Exception:  # pragma: no cover
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery,
+    ChatJoinRequest,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
 
 # ─────────────────────────────  CONFIG  ─────────────────────────────
 
@@ -157,6 +164,12 @@ def load_emoji():
         except Exception:
             data = {}
         if isinstance(data, dict):
+            pool = data.get("__pool__")
+            if isinstance(pool, dict):
+                EMOJI_POOL.clear()
+                for em, cid in pool.items():
+                    if em and cid:
+                        EMOJI_POOL[str(em)] = str(cid)
             for k, v in data.items():
                 if k not in PE:
                     continue
@@ -175,13 +188,108 @@ def load_emoji():
 def save_emoji():
     try:
         out = {k: [v[0], v[1]] for k, v in PE.items()}
+        if EMOJI_POOL:
+            out["__pool__"] = dict(EMOJI_POOL)
         EMOJI_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1),
                               encoding="utf-8")
     except Exception as ex:
         print("[emoji save]", ex)
+    rebuild_prem_map()
+
+
+# ───────────────  AUTO PREMIUM EMOJI (text ke andar se)  ────────────
+# PE + imported pack pool → emoji char se custom_emoji_id ka map
+# text me jo normal emoji likha hai wo khud <tg-emoji> ban jayega
+
+EMOJI_POOL = {}          # emoji char -> custom_emoji_id (imported packs)
+_PREM_MAP = {}           # emoji key -> (emoji, custom_emoji_id)
+_PREM_RE = None
+_PREM_SKIP = ("tg-emoji", "code", "pre", "a")
+
+
+def rebuild_prem_map():
+    global _PREM_MAP, _PREM_RE
+    base = {}
+    for _k, (em, eid) in PE.items():
+        if em and eid and str(eid) != "0":
+            base.setdefault(str(em).replace("\ufe0f", ""), (str(em), str(eid)))
+    for em, eid in EMOJI_POOL.items():
+        if em and eid and str(eid) != "0":
+            base.setdefault(str(em).replace("\ufe0f", ""), (str(em), str(eid)))
+    m = {}
+    for k, v in base.items():
+        if not k:
+            continue
+        m[k] = v
+        m[k + "\ufe0f"] = v
+    _PREM_MAP = m
+    try:
+        keys = sorted(m.keys(), key=len, reverse=True)
+        _PREM_RE = re.compile("|".join(re.escape(k) for k in keys)) if keys else None
+    except Exception as ex:
+        print("[prem map]", ex)
+        _PREM_RE = None
+
+
+def _prem_tag(tok: str) -> str:
+    mt = re.match(r"</?\s*([A-Za-z][A-Za-z0-9-]*)", tok)
+    return mt.group(1).lower() if mt else ""
+
+
+def _prem_wrap(hit: str) -> str:
+    v = _PREM_MAP.get(hit)
+    if not v:
+        return hit
+    _em, cid = v
+    return f'<tg-emoji emoji-id="{cid}">{html.escape(hit)}</tg-emoji>'
+
+
+def premify(text) -> str:
+    """HTML text ke andar ke normal emoji → premium custom emoji (mapped ho to)"""
+    text = "" if text is None else str(text)
+    if not text or _PREM_RE is None:
+        return text
+    if not _PREM_RE.search(text):
+        return text
+    out, skip = [], 0
+    for tok in re.split(r"(<[^>]*>)", text):
+        if not tok:
+            continue
+        if tok.startswith("<") and tok.endswith(">") and len(tok) > 2:
+            nm = _prem_tag(tok)
+            if nm in _PREM_SKIP:
+                if tok.startswith("</"):
+                    skip = max(0, skip - 1)
+                elif not tok.rstrip().endswith("/>"):
+                    skip += 1
+            out.append(tok)
+            continue
+        out.append(tok if skip else _PREM_RE.sub(lambda mm: _prem_wrap(mm.group(0)), tok))
+    return "".join(out)
 
 
 load_emoji()
+rebuild_prem_map()
+
+# har outgoing HTML message par premium emoji auto-convert
+try:
+    _MSG_ANSWER = Message.answer
+    _MSG_EDIT = Message.edit_text
+
+    async def _answer_prem(self, text=None, **kw):
+        if text is not None and str(kw.get("parse_mode") or "").upper() == "HTML":
+            text = premify(text)
+        return await _MSG_ANSWER(self, text, **kw)
+
+    async def _edit_prem(self, text=None, **kw):
+        if text is not None and str(kw.get("parse_mode") or "").upper() == "HTML":
+            text = premify(text)
+        return await _MSG_EDIT(self, text, **kw)
+
+    Message.answer = _answer_prem
+    Message.edit_text = _edit_prem
+except Exception as _ex:
+    print("[answer patch]", _ex)
 
 
 # ─────────────────────────────  TEXTS  ──────────────────────────────
@@ -433,6 +541,16 @@ T = {
         "<code>{keys}</code>"
     ),
     "em_bulk_saved": "{e:ok} <b>{n}</b> ᴇᴍᴏᴊɪ sᴇᴛ",
+    "ch_auto_saved": "{e:ok} ᴀᴜᴛᴏ-ᴀᴘᴘʀᴏᴠᴇ (join request): <b>{status}</b>",
+    "ch_inv_new": "{e:ok} join-request ʟɪɴᴋ ʙᴀɴ ɢᴀʏᴀ:\n{link}",
+    "ch_inv_bad": (
+        "❌ ʟɪɴᴋ ɴᴀʜɪ ʙᴀɴᴀ\n"
+        "<i>bot ko channel me admin banao (invite users permission ke saath)</i>"
+    ),
+    "join_dm_ok": (
+        "{e:ok} <b>{name}</b> — ʀᴇǫᴜᴇꜱᴛ ᴀᴘᴘʀᴏᴠᴇᴅ\n"
+        "<i>ab bot me /start dabao, verify ho jayega</i>"
+    ),
 }
 
 # ───────────────────────  EDITABLE TEXTS (admin)  ───────────────────
@@ -474,12 +592,12 @@ load_cfg()
 
 CH_FILE = BASE / "channels.json"
 CH_MAX = 5
-CH = {"on": True, "list": []}
+CH = {"on": True, "list": [], "auto_approve": True}
 
 
 def load_channels():
     global CH
-    out = {"on": True, "list": []}
+    out = {"on": True, "list": [], "auto_approve": True}
     if CH_FILE.exists():
         try:
             data = json.loads(CH_FILE.read_text(encoding="utf-8", errors="ignore"))
@@ -487,6 +605,7 @@ def load_channels():
             data = {}
         if isinstance(data, dict):
             out["on"] = bool(data.get("on", True))
+            out["auto_approve"] = bool(data.get("auto_approve", True))
             lst = data.get("list")
             if isinstance(lst, list):
                 for it in lst:
@@ -495,6 +614,7 @@ def load_channels():
                             "chat": str(it.get("chat")),
                             "name": str(it.get("name") or ""),
                             "link": str(it.get("link") or ""),
+                            "join_link": str(it.get("join_link") or ""),
                         })
     CH = out
 
@@ -517,7 +637,7 @@ def R(text: str, **kw) -> str:
     text = re.sub(r"\{e:(\w+)\}", lambda m: E(m.group(1)), text)
     for k, v in kw.items():
         text = text.replace("{" + k + "}", str(v))
-    return text
+    return premify(text)
 
 
 def fmt_sec(sec: int) -> str:
@@ -1215,7 +1335,7 @@ async def edit_msg(chat_id, msg_id, text, kb=None):
     if not msg_id or not BOT:
         return
     try:
-        await BOT.edit_message_text(text=text, chat_id=chat_id, message_id=msg_id,
+        await BOT.edit_message_text(text=premify(text), chat_id=chat_id, message_id=msg_id,
                                     reply_markup=kb, parse_mode="HTML",
                                     disable_web_page_preview=True)
     except Exception as ex:
@@ -1227,7 +1347,7 @@ async def send_msg(chat_id, text, kb=None):
     if not BOT:
         return None
     try:
-        return await BOT.send_message(chat_id, text, reply_markup=kb,
+        return await BOT.send_message(chat_id, premify(text), reply_markup=kb,
                                       parse_mode="HTML", disable_web_page_preview=True)
     except Exception as ex:
         print("[send]", ex)
@@ -1303,36 +1423,81 @@ def finish_job(job: Job):
 
 _IKM = InlineKeyboardMarkup
 
+# button colour: primary = blue · success = green · danger = red
+_RED_WORDS = ("stop", "delete", "remove", "off", "cancel", "decline", "ban",
+              "block", "clear", "reset", "no")
+_GREEN_WORDS = ("start", "go", "on", "add", "save", "verify", "approve", "ok",
+                "reload", "join", "yes", "confirm")
+
+
+def _btn_plain(t: str) -> str:
+    """small-caps unicode → normal lowercase (Sᴛᴏᴘ → stop)"""
+    out = []
+    for ch in plain_preview(t or ""):
+        try:
+            nm = unicodedata.name(ch)
+        except Exception:
+            out.append(ch)
+            continue
+        if "SMALL CAPITAL" in nm:
+            last = nm.split()[-1]
+            out.append(last.lower() if len(last) == 1 else ch)
+        else:
+            out.append(ch.lower())
+    return "".join(out)
+
+
+def _auto_style(t) -> str:
+    raw = str(t or "")
+    toks = set(re.findall(r"[a-z]+", _btn_plain(raw)))
+    if toks & set(_RED_WORDS) or any(e in raw for e in ("🗑", "❌", "⛔", "🔴", "🚫", "✖")):
+        return "danger"
+    if toks & set(_GREEN_WORDS) or any(e in raw for e in ("✅", "🟢", "▶", "➕")):
+        return "success"
+    return "primary"
+
+
+def _btn_icon(t: str):
+    """label ke shuru ka emoji → premium emoji id (agar set hai)"""
+    t = str(t or "")
+    for _k, (em, eid) in PE.items():
+        if eid and eid != "0" and em and t.startswith(em):
+            return str(eid), t[len(em):].strip()
+    if _PREM_RE is not None:
+        m = _PREM_RE.match(t.strip())
+        if m and m.group(0) in _PREM_MAP:
+            return _PREM_MAP[m.group(0)][1], t.strip()[len(m.group(0)):].strip()
+    return "", t
+
 
 def _restyle_btn(b):
+    """har button ko colour + premium emoji icon ke saath dobara banao"""
     try:
-        t = str(b.text or "")
+        t = str(b.text or " ")
+        kw = {}
+        if getattr(b, "callback_data", None):
+            kw["callback_data"] = b.callback_data
+        if getattr(b, "url", None):
+            kw["url"] = b.url
+        style = getattr(b, "style", None) or _auto_style(t)
+        if style:
+            kw["style"] = style
+
+        cid, plain = "", t
         # admin ne button label me premium emoji daala ho → HTML tag hata ke icon banao
         if "<tg-emoji" in t:
             mm = TG_EMOJI_RE.search(t)
-            cid = ""
             if mm:
                 cm = re.search(r'emoji-id="([^"]+)"', mm.group(0))
                 cid = cm.group(1) if cm else ""
-            plain = " ".join(plain_preview(t).split())
-            if plain:
-                kw = {"text": plain}
-                if cid:
-                    kw["icon_custom_emoji_id"] = cid
-                if b.callback_data:
-                    kw["callback_data"] = b.callback_data
-                if b.url:
-                    kw["url"] = b.url
-                return InlineKeyboardButton(**kw)
-        for _k, (em, eid) in PE.items():
-            if eid and eid != "0" and em and t.startswith(em):
-                kw = {"text": t[len(em):].strip() or " ",
-                      "icon_custom_emoji_id": eid}
-                if b.callback_data:
-                    kw["callback_data"] = b.callback_data
-                if b.url:
-                    kw["url"] = b.url
-                return InlineKeyboardButton(**kw)
+            plain = " ".join(plain_preview(t).split()) or " "
+        else:
+            cid, plain = _btn_icon(t)
+            plain = plain or " "
+        kw["text"] = plain
+        if cid:
+            kw["icon_custom_emoji_id"] = str(cid)
+        return InlineKeyboardButton(**kw)
     except Exception:
         pass
     return b
@@ -1346,12 +1511,14 @@ def kbm(rows):
     return _IKM(**{"inline_keyboard": rows})
 
 
-def IB(text, cb=None, url=None):
+def IB(text, cb=None, url=None, style=None):
     kw = {"text": str(text or " ")}
     if cb is not None:
         kw["callback_data"] = cb
     if url is not None:
         kw["url"] = url
+    if style:
+        kw["style"] = style
     return _restyle_btn(InlineKeyboardButton(**kw))
 
 
@@ -1368,12 +1535,17 @@ def join_enabled() -> bool:
 
 
 def ch_link(ch: dict) -> str:
-    lk = str(ch.get("link") or "").strip()
-    if lk:
-        return lk if lk.startswith("http") else "https://t.me/" + lk.lstrip("@")
+    # private channel → approval (join request) wala link pehle
+    for key in ("join_link", "link"):
+        lk = str(ch.get(key) or "").strip()
+        if lk:
+            return lk if lk.startswith("http") else "https://t.me/" + lk.lstrip("@")
     c = str(ch.get("chat") or "").strip()
     if c.startswith("-"):
-        return "https://t.me/c/" + c.lstrip("-").replace("100", "", 1)
+        raw = c.lstrip("-")
+        if raw.startswith("100") and len(raw) > 3:
+            raw = raw[3:]
+        return "https://t.me/c/" + raw
     return "https://t.me/" + c.lstrip("@")
 
 
@@ -1645,7 +1817,7 @@ async def em_import_packs(m: Message):
     names = PACK_RE.findall(m.text or "")
     if not names:
         return
-    set_n, lines, spare, batch = 0, [], [], set()
+    set_n, pool_n, lines, spare, batch = 0, 0, [], [], set()
     for name in names[:12]:
         try:
             s = await BOT.get_sticker_set(name)
@@ -1658,6 +1830,11 @@ async def em_import_packs(m: Message):
             cid = str(getattr(it, "custom_emoji_id", "") or "")
             if cid:
                 pack.append((cid, getattr(it, "emoji", None) or ""))
+        # poora pack pool me daalo → text me wahi emoji likhne par khud premium ban jayega
+        for cid, e in pack:
+            if cid and e:
+                EMOJI_POOL[str(e)] = str(cid)
+                pool_n += 1
         matched = {k: c for k, c in pack_match_assign(pack).items() if k not in batch}
         batch |= set(matched.keys())
         used = set(matched.values())
@@ -1668,10 +1845,13 @@ async def em_import_packs(m: Message):
         for cid, e in pack:
             if cid not in used:
                 spare.append((e, cid))
-    if set_n:
+    if set_n or pool_n:
         save_emoji()
     out = "\n".join(lines) or "<i>kuch nahi</i>"
     out += f"\n\n<b>{set_n}</b> ᴇᴍᴏᴊɪ sᴇᴛ"
+    if EMOJI_POOL:
+        out += (f"\n{E('ok')} ᴀᴜᴛᴏ-ᴇᴍᴏᴊɪ ᴘᴏᴏʟ: <b>{len(EMOJI_POOL)}</b>"
+                "\n<i>text me wahi emoji likho → khud premium ban jayega</i>")
     if spare:
         out += "\n\n<i>baaki (manual id):</i>\n" + "\n".join(
             f"{html.escape(e) or '•'} <code>{c}</code>" for e, c in spare[:20])
@@ -1683,22 +1863,32 @@ def ch_admin_text():
     lst = CH.get("list") or []
     lines = []
     for i, ch in enumerate(lst, 1):
-        lines.append(f"{i}. <b>{html.escape(ch_label(ch))}</b>\n   "
-                     f"{html.escape(ch_link(ch))} · <code>{html.escape(str(ch.get('chat')))}</code>")
+        row = (f"{i}. <b>{html.escape(ch_label(ch))}</b>\n   "
+               f"{html.escape(ch_link(ch))} · <code>{html.escape(str(ch.get('chat')))}</code>")
+        if ch.get("join_link"):
+            row += f"\n   🔐 join request link: {html.escape(str(ch['join_link']))}"
+        lines.append(row)
     if not lines:
         lines.append("<i>koi channel nahi</i>")
     return R(T["ch_menu"], n=len(lst), max=CH_MAX,
-             status="🟢 on" if CH.get("on") else "🔴 off",
+             status=("🟢 on" if CH.get("on") else "🔴 off")
+                    + " · auto-approve: "
+                    + ("on" if CH.get("auto_approve", True) else "off"),
              lines="\n".join(lines))
 
 
 def kb_ch_admin():
     rows = []
     for i, ch in enumerate(CH.get("list") or []):
-        rows.append([IB(f"🗑 {ch_label(ch)}", cb=f"adm:ch:del:{i}")])
+        rows.append([IB(f"🗑 {ch_label(ch)}", cb=f"adm:ch:del:{i}", style="danger"),
+                     IB("🔗 ʟɪɴᴋ", cb=f"adm:ch:inv:{i}")])
     if len(CH.get("list") or []) < CH_MAX:
-        rows.append([IB(T["btn_ch_add"], cb="adm:ch:add")])
-    rows.append([IB("🟢 ᴏɴ", cb="adm:ch:on"), IB("🔴 ᴏꜰꜰ", cb="adm:ch:off")])
+        rows.append([IB(T["btn_ch_add"], cb="adm:ch:add", style="success")])
+    auto_on = bool(CH.get("auto_approve", True))
+    rows.append([IB(f"🔐 ᴀᴜᴛᴏ-ᴀᴘᴘʀᴏᴠᴇ: {'ON' if auto_on else 'OFF'}",
+                    cb="adm:ch:auto", style="success" if auto_on else "danger")])
+    rows.append([IB("🟢 ᴏɴ", cb="adm:ch:on", style="success"),
+                 IB("🔴 ᴏꜰꜰ", cb="adm:ch:off", style="danger")])
     rows.append([IB(T["btn_adm_back"], cb="adm")])
     return kbm(rows)
 
@@ -1732,6 +1922,7 @@ async def ch_add_from_msg(m: Message):
     chat = parsed["chat"]
     name = parsed.get("name") or chat
     link = parsed.get("link") or ""
+    private = False
     try:
         c = await BOT.get_chat(chat)
         name = getattr(c, "title", None) or name
@@ -1739,16 +1930,33 @@ async def ch_add_from_msg(m: Message):
         if un:
             chat = "@" + un
             link = f"https://t.me/{un}"
-        elif not link and getattr(c, "invite_link", None):
-            link = str(c.invite_link)
+        else:
+            private = True
+            if not link and getattr(c, "invite_link", None):
+                link = str(c.invite_link)
     except Exception as ex:
         print("[ch add]", ex)
+
+    # private channel → approval (join request) wala invite link banao
+    join_link = ""
+    if private:
+        try:
+            inv = await BOT.create_chat_invite_link(chat_id=chat,
+                                                    creates_join_request=True,
+                                                    name="zaka-verify")
+            join_link = str(getattr(inv, "invite_link", "") or "")
+            if join_link:
+                link = join_link
+        except Exception as ex:
+            print("[ch join link]", ex)
     lst = CH.setdefault("list", [])
     if len(lst) >= CH_MAX:
         CH_WAIT.pop(uid, None)
         await m.answer(R(T["ch_full"], max=CH_MAX), parse_mode="HTML")
         return
-    lst.append({"chat": chat, "name": name, "link": link or ch_link({"chat": chat})})
+    lst.append({"chat": chat, "name": name,
+                "link": link or ch_link({"chat": chat}),
+                "join_link": join_link})
     CH["on"] = True
     save_channels()
     JOIN_CACHE.clear()
@@ -2440,6 +2648,41 @@ async def h_cb(cb: CallbackQuery):
             await show(ch_admin_text(), kb_ch_admin())
         return
 
+    if data == "adm:ch:auto" and uid in ADMINS:
+        CH["auto_approve"] = not bool(CH.get("auto_approve", True))
+        save_channels()
+        JOIN_CACHE.clear()
+        await show(R(T["ch_auto_saved"],
+                     status=("on" if CH["auto_approve"] else "off")), kb_ch_admin())
+        return
+
+    if data.startswith("adm:ch:inv:") and uid in ADMINS:
+        try:
+            i = int(data.split(":")[3])
+        except Exception:
+            return
+        lst = CH.get("list") or []
+        if not (0 <= i < len(lst)):
+            return
+        ch = lst[i]
+        try:
+            inv = await BOT.create_chat_invite_link(chat_id=ch.get("chat"),
+                                                    creates_join_request=True,
+                                                    name="zaka-verify")
+            lk = str(getattr(inv, "invite_link", "") or "")
+            if lk:
+                ch["join_link"] = lk
+                if not ch.get("link") or str(ch.get("chat", "")).startswith("-"):
+                    ch["link"] = lk
+                save_channels()
+                JOIN_CACHE.clear()
+                await show(R(T["ch_inv_new"], link=html.escape(lk)), kb_ch_admin())
+                return
+        except Exception as ex:
+            print("[ch inv]", ex)
+        await show(R(T["ch_inv_bad"]), kb_ch_admin())
+        return
+
     if data in ("adm:ch:on", "adm:ch:off") and uid in ADMINS:
         CH["on"] = data.endswith(":on")
         save_channels()
@@ -2474,6 +2717,85 @@ async def h_cb(cb: CallbackQuery):
         await show(R(T["reloaded"], sms=len(SERVICES["sms"]), call=len(SERVICES["call"])),
                    kb_admin())
         return
+
+
+# ────────────────  PRIVATE CHANNEL · JOIN REQUEST AUTO  ─────────────
+
+def _ch_find(chat_id, username=None):
+    """join request kis configured channel ki hai"""
+    for ch in (CH.get("list") or []):
+        c = str(ch.get("chat") or "").strip()
+        if not c:
+            continue
+        if chat_id is not None and c == str(chat_id):
+            return ch
+        if username and c.lower() == "@" + str(username).lower():
+            return ch
+    return None
+
+
+async def _is_member(chat_id, uid: int) -> bool:
+    try:
+        mem = await BOT.get_chat_member(chat_id, uid)
+        st = str(getattr(mem, "status", "") or "").lower()
+        return (st in ("creator", "administrator", "member", "owner")
+                or bool(getattr(mem, "is_member", False)))
+    except Exception:
+        return False
+
+
+async def approve_request(req: ChatJoinRequest, ch) -> bool:
+    """join request approve — user pehle se member ho to bhi allow"""
+    uid = getattr(getattr(req, "from_user", None), "id", None)
+    chat_id = getattr(getattr(req, "chat", None), "id", None)
+    done = False
+    try:
+        await req.approve()
+        done = True
+    except Exception as ex:
+        print("[join approve]", ex)
+    already = await _is_member(chat_id, uid) if (chat_id and uid) else False
+    if not (done or already):
+        return False
+    if uid:
+        JOIN_CACHE.pop(uid, None)
+    if uid:
+        try:
+            await BOT.send_message(
+                uid,
+                R(T["join_dm_ok"], name=html.escape(ch_label(ch) if ch else "")),
+                parse_mode="HTML")
+        except Exception:
+            pass
+    return True
+
+
+@dp.chat_join_request()
+async def h_join_request(req: ChatJoinRequest):
+    """private channel (approval link) me request aayi → bot khud verify + approve"""
+    if BOT is None:
+        return
+    chat = getattr(req, "chat", None)
+    if not CH.get("auto_approve", True):
+        return                       # admin khud approve karega
+    ch = _ch_find(getattr(chat, "id", None), getattr(chat, "username", None))
+    if ch is None:
+        # list me nahi hai → phir bhi approve, par sirf jab bot wahan admin ho
+        try:
+            me = await BOT.get_me()
+            mem = await BOT.get_chat_member(chat.id, me.id)
+            st = str(getattr(mem, "status", "") or "").lower()
+            if st not in ("administrator", "creator"):
+                return
+        except Exception as ex:
+            print("[join req]", ex)
+            return
+        ch = {"chat": str(getattr(chat, "id", "")),
+              "name": getattr(chat, "title", "") or ""}
+    try:
+        await approve_request(req, ch)
+    except Exception as ex:
+        print("[join req]", ex)
 
 
 def draft_text(uid: int) -> str:
