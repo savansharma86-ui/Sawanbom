@@ -510,6 +510,9 @@ def load_channels():
                         out["list"].append({
                             "chat": str(it.get("chat")),
                             "name": str(it.get("name") or ""),
+                            "name_html": str(it.get("name_html") or "") or None,
+                            "btn_text": str(it.get("btn_text") or "") or None,
+                            "color": str(it.get("color") or "green"),
                             "link": str(it.get("link") or ""),
                             "approve": bool(it.get("approve", True)),
                         })
@@ -1501,6 +1504,34 @@ def ch_label(ch: dict) -> str:
     return str(ch.get("name") or ch.get("chat") or "channel").strip()
 
 
+COLOR_MARKS = {"green": "🟢", "red": "🔴", "blue": "🔵"}
+COLOR_CYCLE = ["green", "red", "blue"]
+
+
+def ch_color_mark(ch: dict) -> str:
+    return COLOR_MARKS.get(str(ch.get("color") or "green"), "🟢")
+
+
+def ch_display_name(ch: dict) -> str:
+    """Admin ne premium emoji ke saath custom naam set kiya ho to wahi HTML dikhao,
+    warna Telegram se fetch hua plain naam escape karke dikhao."""
+    nh = ch.get("name_html")
+    if nh:
+        return nh
+    return html.escape(ch_label(ch))
+
+
+def ch_btn_label(ch: dict) -> str:
+    """Button ka text — HTML/tg-emoji buttons me nahi chalta, isliye plain text."""
+    bt = ch.get("btn_text")
+    if bt:
+        return bt
+    nh = ch.get("name_html")
+    if nh:
+        return plain_preview(nh)
+    return ch_label(ch)
+
+
 async def check_join(uid: int, force: bool = False):
     """(all_joined, missing_channels)"""
     if not join_enabled() or uid in ADMINS or BOT is None:
@@ -1540,14 +1571,14 @@ def gate_text(missing=None):
         mark = ""
         if missing is not None:
             mark = "❌ " if str(ch.get("chat")) in ms else "✅ "
-        lines.append(f"{mark}{i}. <b>{html.escape(ch_label(ch))}</b>")
+        lines.append(f"{mark}{i}. <b>{ch_display_name(ch)}</b>")
     return R(T["join_gate"], n=len(CH.get("list") or []), lines="\n".join(lines))
 
 
 def kb_gate(missing=None):
     rows = []
     for ch in CH.get("list") or []:
-        rows.append([IB(f"📢 {ch_label(ch)}", url=ch_link(ch))])
+        rows.append([IB(f"{ch_color_mark(ch)} {ch_btn_label(ch)}", url=ch_link(ch))])
     rows.append([IB(T["btn_verify"], cb="vrf")])
     return kbm(rows)
 
@@ -1803,8 +1834,8 @@ def ch_admin_text():
     lst = CH.get("list") or []
     lines = []
     for i, ch in enumerate(lst, 1):
-        mark = "🔐" if ch.get("approve", True) else "📢"
-        lines.append(f"{i}. {mark} <b>{html.escape(ch_label(ch))}</b>\n   "
+        mode = "🔐" if ch.get("approve", True) else "📢"
+        lines.append(f"{i}. {ch_color_mark(ch)} {mode} <b>{ch_display_name(ch)}</b>\n   "
                      f"{html.escape(ch_link(ch))} · <code>{html.escape(str(ch.get('chat')))}</code>")
     if not lines:
         lines.append("<i>koi channel nahi</i>")
@@ -1817,7 +1848,7 @@ def ch_admin_text():
 def kb_ch_admin():
     rows = []
     for i, ch in enumerate(CH.get("list") or []):
-        rows.append([IB(f"🗑 {ch_label(ch)}", cb=f"adm:ch:del:{i}")])
+        rows.append([IB(f"{ch_color_mark(ch)} {ch_btn_label(ch)}", cb=f"adm:ch:edit:{i}")])
     if len(CH.get("list") or []) < CH_MAX:
         rows.append([IB(T["btn_ch_add"], cb="adm:ch:add")])
     rows.append([IB("🟢 ᴏɴ", cb="adm:ch:on"), IB("🔴 ᴏꜰꜰ", cb="adm:ch:off")])
@@ -1825,6 +1856,33 @@ def kb_ch_admin():
                  IB(("🔐 ᴀᴜᴛᴏ ᴏɴ" if CH.get("auto", True) else "🔓 ᴀᴜᴛᴏ ᴏꜰꜰ"),
                     cb="adm:ch:auto")])
     rows.append([IB(T["btn_adm_back"], cb="adm")])
+    return kbm(rows)
+
+
+def ch_edit_text(i):
+    lst = CH.get("list") or []
+    if not (0 <= i < len(lst)):
+        return "<i>channel nahi mila</i>"
+    ch = lst[i]
+    btn_line = f"\n🔤 <b>Button text:</b> {html.escape(ch_btn_label(ch))}" if ch.get("btn_text") else ""
+    return (f"{ch_color_mark(ch)} <b>{ch_display_name(ch)}</b>\n"
+            f"<code>{html.escape(str(ch.get('chat')))}</code>\n"
+            f"🔗 {html.escape(ch_link(ch))}\n"
+            f"Mode: {'🔐 approval' if ch.get('approve', True) else '📢 open'}"
+            f"{btn_line}\n\n"
+            f"Naam ya button-text badalne ke liye neeche se option choose karo. "
+            f"Naam me premium emoji bhi bhej sakte ho, bot wahi emoji save kar lega.")
+
+
+def kb_ch_edit(i):
+    ch = (CH.get("list") or [])[i] if 0 <= i < len(CH.get("list") or []) else {}
+    rows = [
+        [IB("✏️ Nᴀᴍᴇ", cb=f"adm:ch:name:{i}")],
+        [IB("🔤 Bᴜᴛᴛᴏɴ ᴛᴇxᴛ", cb=f"adm:ch:btn:{i}")],
+        [IB(f"{ch_color_mark(ch)} Cᴏʟᴏʀ (ᴛᴀᴘ ᴛᴏ ᴄʏᴄʟᴇ)", cb=f"adm:ch:color:{i}")],
+        [IB("🗑 Dᴇʟᴇᴛᴇ", cb=f"adm:ch:del:{i}")],
+        [IB(T["btn_adm_back"], cb="adm:ch")],
+    ]
     return kbm(rows)
 
 
@@ -1921,6 +1979,32 @@ async def ch_add_from_msg(m: Message):
     await m.answer(R(T["ch_added"], name=html.escape(name), n=len(lst), max=CH_MAX),
                    parse_mode="HTML")
     await m.answer(ch_admin_text(), reply_markup=kb_ch_admin(), parse_mode="HTML")
+
+
+async def ch_edit_from_msg(m: Message, kind: str, i: int):
+    uid = m.from_user.id
+    lst = CH.get("list") or []
+    if not (0 <= i < len(lst)):
+        CH_WAIT.pop(uid, None)
+        return
+    raw = m.text or m.caption or ""
+    if not raw.strip():
+        await m.answer(R(T["adm_bad_input"], howto="text bhejo"), parse_mode="HTML")
+        return
+    ents = (getattr(m, "entities", None) or getattr(m, "caption_entities", None) or [])
+    # premium emoji ko wahi id ke saath preserve karo (jaise /texts me hota hai)
+    html_txt = entities_to_html(raw, ents).strip()
+    plain_txt = plain_preview(html_txt).strip() or raw.strip()
+    if kind == "name":
+        lst[i]["name"] = plain_txt
+        lst[i]["name_html"] = html_txt if html_txt != html.escape(plain_txt) else None
+    elif kind == "btn":
+        # button label plain hi rehta hai (Telegram buttons me premium emoji render nahi hoti)
+        lst[i]["btn_text"] = plain_txt
+    save_channels()
+    CH_WAIT.pop(uid, None)
+    await m.answer("✅ Saved.", parse_mode="HTML")
+    await m.answer(ch_edit_text(i), reply_markup=kb_ch_edit(i), parse_mode="HTML")
 
 
 async def em_set_from_msg(m: Message):
@@ -2060,8 +2144,7 @@ def kb_admin():
          InlineKeyboardButton(text=T["btn_dspeed"], callback_data="adm:dspeed")],
         [InlineKeyboardButton(text=T["btn_texts"], callback_data="adm:txts"),
          InlineKeyboardButton(text=T["btn_reload"], callback_data="adm:reload")],
-        [InlineKeyboardButton(text=T["btn_channels"], callback_data="adm:ch"),
-         InlineKeyboardButton(text=T["btn_emoji"], callback_data="adm:em")],
+        [InlineKeyboardButton(text=T["btn_channels"], callback_data="adm:ch")],
         [InlineKeyboardButton(text=T["back"], callback_data="menu")],
     ])
 
@@ -2426,7 +2509,25 @@ async def admin_apply_input(m: Message, key: str):
         ADMIN_EDIT.pop(uid, None)
         await m.answer(R(T["texts_saved"], key=tk), parse_mode="HTML")
         # proof: jo save hua wahi wapas bhejo (emoji check karne ke liye)
-        await m.answer(txt, parse_mode="HTML", disable_web_page_preview=True)
+        sent_ids = sorted(re.findall(r'emoji-id="([^"]+)"', txt))
+        proof = await m.answer(txt, parse_mode="HTML", disable_web_page_preview=True)
+        if sent_ids:
+            back_ids = sorted(str(getattr(e, "custom_emoji_id", "") or "")
+                               for e in (getattr(proof, "entities", None) or [])
+                               if getattr(e, "type", "") == "custom_emoji")
+            if back_ids == sent_ids:
+                await m.answer("✅ <b>Premium emoji theek se bhej raha hai</b> (wapas aaye message me emoji-id match ho gayi).",
+                               parse_mode="HTML")
+            else:
+                await m.answer(
+                    "⚠️ <b>Emoji save ho gaye lekin bhejte waqt normal ho gaye.</b>\n"
+                    "Iska matlab code me problem nahi hai — Telegram ka rule hai ke jis account "
+                    "se ye bot <b>BotFather</b> par banaya gaya tha, usi account par "
+                    "<b>Telegram Premium</b> active hona chahiye, warna bot premium emoji normal "
+                    "emoji me bhej deta hai (koi error nahi aata, chup-chaap downgrade ho jaata hai).\n\n"
+                    "Check karo: jis number/account se aapne is bot ko BotFather se banaya tha, "
+                    "uspe Premium active hai ya expire ho gaya?",
+                    parse_mode="HTML")
         pages = max(1, (len(TEXT_KEYS) + TXT_PER_PAGE - 1) // TXT_PER_PAGE)
         await m.answer(R(T["texts_menu"], page=1, pages=pages, n=len(TEXT_KEYS)),
                        reply_markup=kb_texts(0), parse_mode="HTML")
@@ -2668,6 +2769,47 @@ async def h_cb(cb: CallbackQuery):
         await show(R(T["ch_prompt"]), kb_adm_prompt())
         return
 
+    if data.startswith("adm:ch:edit:") and uid in ADMINS:
+        try:
+            i = int(data.split(":")[3])
+        except Exception:
+            return
+        await show(ch_edit_text(i), kb_ch_edit(i))
+        return
+
+    if data.startswith("adm:ch:name:") and uid in ADMINS:
+        try:
+            i = int(data.split(":")[3])
+        except Exception:
+            return
+        CH_WAIT[uid] = ("name", i)
+        await show("✏️ Naya naam bhejo (premium emoji bhi bhej sakte ho, wahi save hogi):",
+                   kb_adm_prompt())
+        return
+
+    if data.startswith("adm:ch:btn:") and uid in ADMINS:
+        try:
+            i = int(data.split(":")[3])
+        except Exception:
+            return
+        CH_WAIT[uid] = ("btn", i)
+        await show("🔤 Join button ka text bhejo (plain text):", kb_adm_prompt())
+        return
+
+    if data.startswith("adm:ch:color:") and uid in ADMINS:
+        try:
+            i = int(data.split(":")[3])
+        except Exception:
+            return
+        lst = CH.get("list") or []
+        if 0 <= i < len(lst):
+            cur = str(lst[i].get("color") or "green")
+            nxt = COLOR_CYCLE[(COLOR_CYCLE.index(cur) + 1) % len(COLOR_CYCLE)] if cur in COLOR_CYCLE else "green"
+            lst[i]["color"] = nxt
+            save_channels()
+            await show(ch_edit_text(i), kb_ch_edit(i))
+        return
+
     if data.startswith("adm:ch:del:") and uid in ADMINS:
         try:
             i = int(data.split(":")[3])
@@ -2783,7 +2925,11 @@ async def h_text(m: Message):
             await m.answer("<i>cancel</i>", parse_mode="HTML")
             return
         if uid in CH_WAIT:
-            await ch_add_from_msg(m)
+            w = CH_WAIT[uid]
+            if isinstance(w, tuple):
+                await ch_edit_from_msg(m, w[0], w[1])
+            else:
+                await ch_add_from_msg(m)
             return
         if uid in EMOJI_WAIT:
             await em_set_from_msg(m)
@@ -2828,7 +2974,11 @@ async def h_sticker(m: Message):
 async def h_other(m: Message):
     uid = m.from_user.id
     if uid in ADMINS and uid in CH_WAIT:
-        await ch_add_from_msg(m)
+        w = CH_WAIT[uid]
+        if isinstance(w, tuple):
+            await ch_edit_from_msg(m, w[0], w[1])
+        else:
+            await ch_add_from_msg(m)
         return
     if uid in ADMINS and uid in EMOJI_WAIT:
         await em_set_from_msg(m)
