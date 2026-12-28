@@ -457,6 +457,17 @@ T = {
 T_DEFAULT = dict(T)
 T_OVERRIDES = {}
 
+# Purane/stale saved overrides ki pehchaan — agar kisi reused host-folder me
+# purani texts.json pada reh gaya ho (jisme ab-hata-diye-gaye "Titan Bomber"
+# brand ya {e:xxx} placeholder tokens hon jo /em hatane ke baad kaam nahi
+# karte), to use chup-chaap ignore karke naya default use karo, taaki har
+# redeploy pe ye hi bug baar baar na aaye.
+_STALE_MARKERS = ("Titan Bomber", "{e:crown}", "{e:bolt}", "{e:phone}", "{e:ok}", "{e:")
+
+
+def _is_stale(v: str) -> bool:
+    return any(mark in v for mark in _STALE_MARKERS)
+
 
 def load_texts():
     if TEXTS_FILE.exists():
@@ -465,11 +476,18 @@ def load_texts():
         except Exception as ex:
             print("[texts load]", ex)
             data = {}
+        dirty = False
         if isinstance(data, dict):
             for k, v in data.items():
                 if k in T and isinstance(v, str) and v:
+                    if _is_stale(v):
+                        # purana/stale override — ignore karo, naya default hi rehne do
+                        dirty = True
+                        continue
                     T[k] = v
                     T_OVERRIDES[k] = v
+            if dirty:
+                save_texts()  # stale entries ko file se bhi hamesha ke liye saaf kar do
 
 
 def save_texts():
@@ -2525,6 +2543,18 @@ async def h_stop(m: Message):
         if j:
             j.stop = True
     await m.answer(R(T["stopped_ok"]), parse_mode="HTML")
+
+
+BUILD_TAG = "sawan-bomber-2026-12-28-01"  # ye line badlo to pata chal jayega kaunsa build chal raha hai
+
+
+@dp.message(Command("version"))
+async def h_version(m: Message):
+    await m.answer(
+        f"🏷 <b>Build:</b> <code>{html.escape(BUILD_TAG)}</code>\n"
+        f"📄 texts.json override keys: <code>{len(T_OVERRIDES)}</code>\n"
+        f"📺 channels: <code>{len(CH.get('list') or [])}</code>",
+        parse_mode="HTML")
 
 
 @dp.message(Command("diag"))
