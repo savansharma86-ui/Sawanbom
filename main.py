@@ -189,10 +189,10 @@ load_emoji()
 # {e:xxx} = premium emoji, {xxx} = variable
 
 T = {
-    "brand": "{e:crown} <b>Sᴀᴡᴀɴ · @UR_SAVAN</b>",
+    "brand": "👑 <b>Sᴀᴡᴀɴ · @UR_SAVAN</b>",
 
     "start": (
-        "{e:rocket} <b>Sᴀᴡᴀɴ Bᴏᴍʙᴇʀ v13</b> — Sᴀᴡᴀɴ\n\n"
+        "🚀 <b>Sᴀᴡᴀɴ Bᴏᴍʙᴇʀ v13</b> — Sᴀᴡᴀɴ\n\n"
         "👤 ʀᴏʟᴇ      : <b>{role}</b>\n"
         "💎 sᴍs       : <b>{sms}</b>\n"
         "📞 ᴄᴀʟʟ      : <b>{call}</b>\n"
@@ -204,63 +204,63 @@ T = {
     ),
 
     "ask_number": (
-        "{e:sms} <b>ɴᴜᴍʙᴇʀ ʙʜᴇᴊᴏ</b>\n"
+        "📩 <b>ɴᴜᴍʙᴇʀ ʙʜᴇᴊᴏ</b>\n"
         "<i>10 digit ya +91 — dono chalega</i>"
     ),
 
     "bad_number": "❌ ɢᴀʟᴀᴛ ɴᴜᴍʙᴇʀ — 10 digit bhejo",
 
     "target": (
-        "{e:target} ᴛᴀʀɢᴇᴛ: <b>{phone}</b>\n"
+        "🎯 ᴛᴀʀɢᴇᴛ: <b>{phone}</b>\n"
         "ᴍᴏᴅᴇ: {mode}\n"
-        "{e:speed} sᴘᴇᴇᴅ: <b>{speed}</b> · {rate}/s\n"
-        "{e:clock} ʟɪᴍɪᴛ: <b>{limit}</b>\n\n"
+        "🚀 sᴘᴇᴇᴅ: <b>{speed}</b> · {rate}/s\n"
+        "⏱ ʟɪᴍɪᴛ: <b>{limit}</b>\n\n"
         "▶️ sᴛᴀʀᴛ dabao"
     ),
 
-    "speed_menu": "{e:speed} <b>sᴘᴇᴇᴅ</b>\n<i>pick one</i>",
+    "speed_menu": "🚀 <b>sᴘᴇᴇᴅ</b>\n<i>pick one</i>",
 
     "live": (
-        "{e:ok} <b>Bᴏᴍʙᴇʀ ᴏɴ</b> · {phone}\n"
-        "{mode} · {e:speed} {speed} · {rate}/s\n\n"
-        "{e:clock} {elapsed} / {limit} · ⏳ {left}\n"
-        "📨 sᴇɴᴛ <b>{sent}</b> · ⚡ {rps}/s · {e:target} ʜɪᴛ <b>{hit}</b>\n"
-        "✅ {ok} · ⛔ {bad} · {e:warn} {err}\n"
-        "{e:chart} ᴀʟɪᴠᴇ {alive}/{pool}"
+        "✅ <b>Bᴏᴍʙᴇʀ ᴏɴ</b> · {phone}\n"
+        "{mode} · 🚀 {speed} · {rate}/s\n\n"
+        "⏱ {elapsed} / {limit} · ⏳ {left}\n"
+        "📨 sᴇɴᴛ <b>{sent}</b> · ⚡ {rps}/s · 🎯 ʜɪᴛ <b>{hit}</b>\n"
+        "✅ {ok} · ⛔ {bad} · ⚠️ {err}\n"
+        "📊 ᴀʟɪᴠᴇ {alive}/{pool}"
     ),
 
     "stopped": (
-        "{e:stop} <b>sᴛᴏᴘᴘᴇᴅ</b>\n\n"
-        "📨 sᴇɴᴛ <b>{sent}</b> · {e:target} ʜɪᴛ <b>{hit}</b>\n"
-        "✅ {ok} · ⛔ {bad} · {e:warn} {err}\n"
-        "{e:clock} {elapsed}"
+        "🛑 <b>sᴛᴏᴘᴘᴇᴅ</b>\n\n"
+        "📨 sᴇɴᴛ <b>{sent}</b> · 🎯 ʜɪᴛ <b>{hit}</b>\n"
+        "✅ {ok} · ⛔ {bad} · ⚠️ {err}\n"
+        "⏱ {elapsed}"
     ),
 
     "timeup": (
-        "{e:clock} <b>ᴛɪᴍᴇ ᴜᴘ</b>\n\n"
-        "📨 sᴇɴᴛ <b>{sent}</b> · {e:target} ʜɪᴛ <b>{hit}</b>\n"
-        "✅ {ok} · ⛔ {bad} · {e:warn} {err}\n"
-        "{e:clock} {elapsed}"
+        "⏱ <b>ᴛɪᴍᴇ ᴜᴘ</b>\n\n"
+        "📨 sᴇɴᴛ <b>{sent}</b> · 🎯 ʜɪᴛ <b>{hit}</b>\n"
+        "✅ {ok} · ⛔ {bad} · ⚠️ {err}\n"
+        "⏱ {elapsed}"
     ),
 
     "slot_full": (
-        "{e:lock} <b>{slots} sʟᴏᴛ ʙʜᴀʀ ɢᴀʏᴀ</b>\n"
+        "🔒 <b>{slots} sʟᴏᴛ ʙʜᴀʀ ɢᴀʏᴀ</b>\n"
         "<i>pehle koi ek stop karo</i>"
     ),
 
-    "global_off": "{e:lock} <b>sᴇʀᴠɪᴄᴇ ᴏꜰꜰ</b>\n<i>admin ne band kiya hai</i>",
+    "global_off": "🔒 <b>sᴇʀᴠɪᴄᴇ ᴏꜰꜰ</b>\n<i>admin ne band kiya hai</i>",
 
-    "no_pool": "{e:warn} <b>ᴇɴᴅᴘᴏɪɴᴛs ɴᴀʜɪ ᴍɪʟᴇ</b>\n<i>/diag chala ke dekho</i>",
+    "no_pool": "⚠️ <b>ᴇɴᴅᴘᴏɪɴᴛs ɴᴀʜɪ ᴍɪʟᴇ</b>\n<i>/diag chala ke dekho</i>",
 
     "stats": (
-        "{e:chart} <b>sᴛᴀᴛs</b>\n\n"
+        "📊 <b>sᴛᴀᴛs</b>\n\n"
         "sms <b>{sms}</b> · call <b>{call}</b>\n"
         "ᴀʟɪᴠᴇ <b>{alive}</b> · ʀᴜɴɴɪɴɢ <b>{running}</b>\n"
         "sᴇʀᴠɪᴄᴇ: <b>{status}</b>"
     ),
 
     "guide": (
-        "{e:star} <b>ɢᴜɪᴅᴇ</b>\n\n"
+        "⭐ <b>ɢᴜɪᴅᴇ</b>\n\n"
         "1. ⚡ sms ya 📞 call choose karo\n"
         "2. ɴᴜᴍʙᴇʀ bhejo (10 digit)\n"
         "3. sᴘᴇᴇᴅ pick karke ▶️ sᴛᴀʀᴛ dabao\n"
@@ -271,7 +271,7 @@ T = {
     ),
 
     "plan": (
-        "{e:star} <b>ᴍʏ ᴘʟᴀɴ</b>\n\n"
+        "⭐ <b>ᴍʏ ᴘʟᴀɴ</b>\n\n"
         "ʀᴏʟᴇ: <b>{role}</b>\n"
         "⏱ ʟɪᴍɪᴛ: <b>{limit}</b>\n"
         "🎯 sʟᴏᴛs: <b>{slots}</b>\n"
@@ -279,21 +279,21 @@ T = {
     ),
 
     "diag_prompt": (
-        "{e:shield} <b>ᴛᴇsᴛ ᴀᴘɪ</b>\n"
+        "🛡 <b>ᴛᴇsᴛ ᴀᴘɪ</b>\n"
         "<i>bhejo:</i> <code>/diag 9876543210</code>"
     ),
 
-    "diag_running": "{e:shield} <b>ᴄʜᴇᴄᴋɪɴɢ…</b> <i>{n} endpoints</i>",
+    "diag_running": "🛡 <b>ᴄʜᴇᴄᴋɪɴɢ…</b> <i>{n} endpoints</i>",
 
     "diag_done": (
-        "{e:ok} <b>ᴅɪᴀɢ ᴅᴏɴᴇ</b>\n\n"
+        "✅ <b>ᴅɪᴀɢ ᴅᴏɴᴇ</b>\n\n"
         "sms: <b>{sms_alive}</b>/{sms_all} ᴀʟɪᴠᴇ\n"
         "call: <b>{call_alive}</b>/{call_all} ᴀʟɪᴠᴇ\n"
-        "{e:clock} {sec}s"
+        "⏱ {sec}s"
     ),
 
     "admin_panel": (
-        "{e:admin} <b>ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ</b>\n\n"
+        "⚙️ <b>ᴀᴅᴍɪɴ ᴘᴀɴᴇʟ</b>\n\n"
         "sᴇʀᴠɪᴄᴇ: <b>{status}</b>\n"
         "sᴍs: {sms} · call: {call} · mix: {mix}\n"
         "ᴀʟɪᴠᴇ: {alive} · ʀᴜɴɴɪɴɢ: {running}\n\n"
@@ -304,28 +304,28 @@ T = {
     ),
 
     "adm_edit_prompt": (
-        "{e:admin} <b>{label}</b>\n\n"
+        "⚙️ <b>{label}</b>\n\n"
         "ᴀʙʜɪ: <b>{cur}</b>\n\n"
         "<i>{howto}</i>\n\n"
         "<i>cancel: /cancel ya ✖ button</i>"
     ),
 
-    "adm_saved": "{e:ok} <b>{label}</b> → <b>{val}</b>",
+    "adm_saved": "✅ <b>{label}</b> → <b>{val}</b>",
     "adm_bad_input": "❌ ɢᴀʟᴀᴛ ᴠᴀʟᴜᴇ\n<i>{howto}</i>",
-    "adm_speed_menu": "{e:speed} <b>sᴘᴇᴇᴅ ʀᴀᴛᴇs</b>\n<i>pick one → rate change karo</i>",
-    "adm_dspeed_menu": "{e:speed} <b>ᴅᴇꜰᴀᴜʟᴛ sᴘᴇᴇᴅ</b>\n<i>pick one</i>",
+    "adm_speed_menu": "🚀 <b>sᴘᴇᴇᴅ ʀᴀᴛᴇs</b>\n<i>pick one → rate change karo</i>",
+    "adm_dspeed_menu": "🚀 <b>ᴅᴇꜰᴀᴜʟᴛ sᴘᴇᴇᴅ</b>\n<i>pick one</i>",
     "adm_cancelled": "<i>cancel</i>",
 
     "id_msg": "🪪 ʏᴏᴜʀ ɪᴅ: <code>{uid}</code>",
     "help_msg": (
-        "{e:star} <b>ᴄᴏᴍᴍᴀɴᴅs</b>\n\n"
+        "⭐ <b>ᴄᴏᴍᴍᴀɴᴅs</b>\n\n"
         "/start — menu\n/stop — apna bomber band\n"
         "/plan — limit & slots\n/diag 9876543210 — api check\n"
         "/id — tera id"
     ),
-    "stopped_ok": "{e:stop} <b>sᴛᴏᴘᴘᴇᴅ</b>",
+    "stopped_ok": "🛑 <b>sᴛᴏᴘᴘᴇᴅ</b>",
     "nothing_running": "<i>kuch chal nahi raha</i>",
-    "reloaded": "{e:ok} ʀᴇʟᴏᴀᴅᴇᴅ · sms {sms} · call {call}",
+    "reloaded": "✅ ʀᴇʟᴏᴀᴅᴇᴅ · sms {sms} · call {call}",
     "unknown": "<i>menu se choose karo</i>",
     "back": "🔙 Bᴀᴄᴋ",
     "btn_sms": "⚡ Sᴍs",
@@ -352,20 +352,20 @@ T = {
     "btn_mix": "💥 Mɪx",
     "btn_texts": "✏️ Tᴇxᴛs",
     "texts_menu": (
-        "{e:star} <b>ᴛᴇxᴛ ᴇᴅɪᴛᴏʀ</b>\n"
+        "⭐ <b>ᴛᴇxᴛ ᴇᴅɪᴛᴏʀ</b>\n"
         "<i>pick one to edit · page {page}/{pages} · {n} items</i>"
     ),
     "texts_prompt": (
-        "{e:star} <b>{key}</b>\n\n"
+        "⭐ <b>{key}</b>\n\n"
         "<i>ᴀʙʜɪ:</i>\n{cur}\n\n"
         "<i>naya text bhejo · /cancel = chhodo</i>"
     ),
-    "texts_saved": "{e:ok} <b>{key}</b> ᴜᴘᴅᴀᴛᴇᴅ",
-    "texts_reset": "{e:ok} <b>{key}</b> → ᴅᴇꜰᴀᴜʟᴛ",
+    "texts_saved": "✅ <b>{key}</b> ᴜᴘᴅᴀᴛᴇᴅ",
+    "texts_reset": "✅ <b>{key}</b> → ᴅᴇꜰᴀᴜʟᴛ",
     "btn_txtdefault": "↺ Dᴇꜰᴀᴜʟᴛ",
     "join_gate": (
-        "{e:lock} <b>ᴊᴏɪɴ ᴋᴀʀᴏ</b>\n\n"
-        "<b>{n}</b> channel join karo, phir {e:ok} <b>Vᴇʀɪғʏ</b> dabao:\n\n"
+        "🔒 <b>ᴊᴏɪɴ ᴋᴀʀᴏ</b>\n\n"
+        "<b>{n}</b> channel join karo, phir ✅ <b>Vᴇʀɪғʏ</b> dabao:\n\n"
         "{lines}\n\n"
         "<i>join karke verify dabao</i>"
     ),
@@ -376,61 +376,61 @@ T = {
     "btn_em_bulk": "🔁 Bᴜʟᴋ ᴇᴍᴏᴊɪ",
     "btn_em_pack": "🔗 ᴘᴀᴄᴋ ʟɪɴᴋ",
     "em_pack_prompt": (
-        "{e:star} <b>ᴘᴀᴄᴋ ɪᴍᴘᴏʀᴛ</b>\n\n"
+        "⭐ <b>ᴘᴀᴄᴋ ɪᴍᴘᴏʀᴛ</b>\n\n"
         "<i>t.me/addemoji/... links bhejo (ek ya zyada)\n"
         "bot khud emoji match karke set kar dega\n"
         "cancel: /cancel</i>"
     ),
     "ch_menu": (
-        "{e:admin} <b>ꜰᴏʀᴄᴇ ᴊᴏɪɴ</b>\n\n"
+        "⚙️ <b>ꜰᴏʀᴄᴇ ᴊᴏɪɴ</b>\n\n"
         "sᴛᴀᴛᴜs: <b>{status}</b> · {n}/{max} channels\n\n"
         "{lines}\n\n"
         "<i>➕ Aᴅᴅ dabao → @username / link / channel post forward</i>"
     ),
     "ch_prompt": (
-        "{e:admin} <b>ᴄʜᴀɴɴᴇʟ ᴀᴅᴅ</b>\n\n"
+        "⚙️ <b>ᴄʜᴀɴɴᴇʟ ᴀᴅᴅ</b>\n\n"
         "bhejo:\n"
         "· <code>@channel_username</code>\n"
         "· <code>https://t.me/channel</code>\n"
         "· ya channel ka koi post <b>forward</b> karo\n\n"
         "<i>bot ko channel me admin add karo (check ke liye)\ncancel: /cancel</i>"
     ),
-    "ch_added": "{e:ok} <b>{name}</b> ᴀᴅᴅᴇᴅ · {n}/{max}",
+    "ch_added": "✅ <b>{name}</b> ᴀᴅᴅᴇᴅ · {n}/{max}",
     "ch_bad": (
         "❌ ɢᴀʟᴀᴛ ʟɪɴᴋ\n"
         "<i>@username / t.me link / channel post forward bhejo "
         "(invite link se check nahi hota)</i>"
     ),
-    "ch_full": "{e:warn} <b>{max} sʟᴏᴛ ꜰᴜʟʟ</b>\n<i>pehle koi ek delete karo</i>",
+    "ch_full": "⚠️ <b>{max} sʟᴏᴛ ꜰᴜʟʟ</b>\n<i>pehle koi ek delete karo</i>",
     "jr_ok": (
-        "{e:ok} <b>ᴠᴇʀɪꜰɪᴇᴅ</b>\n\n"
+        "✅ <b>ᴠᴇʀɪꜰɪᴇᴅ</b>\n\n"
         "<b>{ch}</b> me aapka request approve ho gaya.\n"
         "<i>ab bot me wapas aa jao</i>"
     ),
     "jr_fail": (
-        "{e:warn} <b>{ch}</b> request approve nahi ho payi\n"
+        "⚠️ <b>{ch}</b> request approve nahi ho payi\n"
         "<i>bot ko channel me admin banao "
         "(\"Invite users via link\" permission ke saath)</i>"
     ),
-    "ch_link_ok": "{e:ok} <b>ɴᴀʏᴀ ʟɪɴᴋ</b>\n\n{links}",
+    "ch_link_ok": "✅ <b>ɴᴀʏᴀ ʟɪɴᴋ</b>\n\n{links}",
     "ch_link_none": (
-        "{e:warn} koi private channel nahi mila\n"
+        "⚠️ koi private channel nahi mila\n"
         "<i>@username wale channel ko link ki zarurat nahi hoti</i>"
     ),
     "em_menu": (
-        "{e:star} <b>ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ</b>\n\n"
+        "⭐ <b>ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ</b>\n\n"
         "sᴇᴛ: <b>{n_prem}</b>/{total}\n\n"
         "<i>pick one → premium emoji bhejo</i>"
     ),
     "em_prompt": (
-        "{e:star} <b>{key}</b> {em}\n\n"
+        "⭐ <b>{key}</b> {em}\n\n"
         "<i>ab premium emoji bhejo (ya custom emoji sticker)\n"
         "ya pack link t.me/addemoji/... ya emoji id\n"
         "cancel: /cancel</i>"
     ),
-    "em_saved": "{e:ok} <b>{key}</b> → ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ sᴇᴛ",
+    "em_saved": "✅ <b>{key}</b> → ᴘʀᴇᴍɪᴜᴍ ᴇᴍᴏᴊɪ sᴇᴛ",
     "em_saved_plain": (
-        "{e:ok} <b>{key}</b> → {em} sᴀᴠᴇ\n"
+        "✅ <b>{key}</b> → {em} sᴀᴠᴇ\n"
         "<i>premium id nahi mila — normal emoji lag gaya</i>"
     ),
     "em_no_emoji": (
@@ -439,7 +439,7 @@ T = {
         "check: /emtest</i>"
     ),
     "em_pack_list": (
-        "{e:star} <b>ᴘᴀᴄᴋ ᴍᴇ {n} ᴇᴍᴏᴊɪ</b>\n\n"
+        "⭐ <b>ᴘᴀᴄᴋ ᴍᴇ {n} ᴇᴍᴏᴊɪ</b>\n\n"
         "{lines}\n\n"
         "<i>jo chahiye uska id copy karke bhejo</i>"
     ),
@@ -448,11 +448,11 @@ T = {
         "<i>link check karo ya seedha emoji bhejo</i>"
     ),
     "em_bulk_prompt": (
-        "{e:star} <b>ʙᴜʟᴋ ᴇᴍᴏᴊɪ</b>\n\n"
+        "⭐ <b>ʙᴜʟᴋ ᴇᴍᴏᴊɪ</b>\n\n"
         "<i>ek message me premium emojis is order me bhejo:</i>\n"
         "<code>{keys}</code>"
     ),
-    "em_bulk_saved": "{e:ok} <b>{n}</b> ᴇᴍᴏᴊɪ sᴇᴛ",
+    "em_bulk_saved": "✅ <b>{n}</b> ᴇᴍᴏᴊɪ sᴇᴛ",
 }
 
 # ───────────────────────  EDITABLE TEXTS (admin)  ───────────────────
@@ -466,7 +466,7 @@ T_OVERRIDES = {}
 # brand ya {e:xxx} placeholder tokens hon jo /em hatane ke baad kaam nahi
 # karte), to use chup-chaap ignore karke naya default use karo, taaki har
 # redeploy pe ye hi bug baar baar na aaye.
-_STALE_MARKERS = ("Titan Bomber", "{e:crown}", "{e:bolt}", "{e:phone}", "{e:ok}", "{e:")
+_STALE_MARKERS = ("Titan Bomber", "{e:crown}", "{e:")
 
 
 def _is_stale(v: str) -> bool:
@@ -2848,6 +2848,15 @@ async def h_diag(m: Message):
         await m.answer(txt, parse_mode="HTML")
 
 
+BUTTON_ONLY_KEYS = {
+    "back", "btn_adm_back", "btn_admin", "btn_alimit", "btn_aslots", "btn_call",
+    "btn_cancel", "btn_channels", "btn_diag", "btn_dspeed", "btn_guide", "btn_mix",
+    "btn_off", "btn_on", "btn_plan", "btn_reload", "btn_sms", "btn_speeds",
+    "btn_start", "btn_stats", "btn_stop", "btn_texts", "btn_txtdefault",
+    "btn_ulimit", "btn_uslots",
+}
+
+
 async def admin_apply_input(m: Message, key: str):
     global SPEEDS, RATE
     uid = m.from_user.id
@@ -2862,24 +2871,37 @@ async def admin_apply_input(m: Message, key: str):
             return
         # premium/custom emoji ko HTML me preserve karo (get_rich_text)
         # → jo admin bheje bilkul wahi emoji-id save + send hota hai
-        txt = get_rich_text(m).strip()
-        if not txt:
+        rich = get_rich_text(m).strip()
+        if not rich:
             await m.answer(R(T["adm_bad_input"], howto="text bhejo"), parse_mode="HTML")
             return
+
+        is_button = tk in BUTTON_ONLY_KEYS
+        # button ho ya message, dono ke liye rich HTML (tg-emoji samet) hi save karo —
+        # button-wale keys ke liye kbm()/_btn_icon() ise khud icon me convert kar lega.
+        txt = rich
+
         T[tk] = txt
         T_OVERRIDES[tk] = txt
         save_texts()
         ADMIN_EDIT.pop(uid, None)
         await m.answer(R(T["texts_saved"], key=tk), parse_mode="HTML")
-        # proof: jo save hua wahi wapas bhejo (emoji check karne ke liye)
-        sent_ids = sorted(re.findall(r'emoji-id="([^"]+)"', txt))
-        proof = await m.answer(txt, parse_mode="HTML", disable_web_page_preview=True)
-        back_ids = sorted(str(getattr(e, "custom_emoji_id", "") or "")
-                           for e in (getattr(proof, "entities", None) or [])
-                           if getattr(e, "type", "") == "custom_emoji")
-        diag = emoji_check_text(sent_ids, back_ids)
-        if diag:
-            await m.answer(diag, parse_mode="HTML")
+
+        if is_button:
+            # asli button bana ke dikhao — yahi sabse pakka proof hai ki icon lagi ya nahi
+            test_btn = IB(txt, cb="noop")
+            await m.answer("👇 Yahi button ab aisa dikhega:",
+                           reply_markup=kbm([[test_btn]]), parse_mode="HTML")
+        else:
+            # proof: jo save hua wahi wapas bhejo (emoji check karne ke liye)
+            sent_ids = sorted(re.findall(r'emoji-id="([^"]+)"', txt))
+            proof = await m.answer(txt, parse_mode="HTML", disable_web_page_preview=True)
+            back_ids = sorted(str(getattr(e, "custom_emoji_id", "") or "")
+                               for e in (getattr(proof, "entities", None) or [])
+                               if getattr(e, "type", "") == "custom_emoji")
+            diag = emoji_check_text(sent_ids, back_ids)
+            if diag:
+                await m.answer(diag, parse_mode="HTML")
         pages = max(1, (len(TEXT_KEYS) + TXT_PER_PAGE - 1) // TXT_PER_PAGE)
         await m.answer(R(T["texts_menu"], page=1, pages=pages, n=len(TEXT_KEYS)),
                        reply_markup=kb_texts(0), parse_mode="HTML")
